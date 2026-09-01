@@ -1,6 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "paths": {
+      "@volium/contracts": ["./packages/contracts/src/index.ts"],
+      "@volium/shared-kernel": ["./packages/shared-kernel/src/index.ts"]
+    },
     "types": [],
     "noEmit": true
   },
