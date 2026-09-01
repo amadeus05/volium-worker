@@ -1,0 +1,18 @@
+name = "volium-bot"
+main = "src/main.ts"
+compatibility_date = "2026-09-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "volium"
+database_id = "replace-me"
+
+[vars]
+RENDERER_BASE_URL = "https://volium-renderer.onrender.com"
+
+[alias]
+"@volium/shared-kernel" = "./packages/shared-kernel/src/index.ts"
+"@volium/contracts" = "./packages/contracts/src/index.ts"
