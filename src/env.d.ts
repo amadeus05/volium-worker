@@ -3,4 +3,5 @@ export interface WorkerEnv extends Env {
   TELEGRAM_WEBHOOK_SECRET: string;
   RENDERER_SECRET: string;
   LLM_API_KEY: string;
+  LLM_MODEL: string;
 }

@@ -12,6 +12,7 @@ database_id = "replace-me"
 
 [vars]
 RENDERER_BASE_URL = "https://volium-renderer.onrender.com"
+LLM_MODEL = "gemini-3.6-flash"
 
 [alias]
 "@volium/shared-kernel" = "./packages/shared-kernel/src/index.ts"
