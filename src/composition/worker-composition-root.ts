@@ -8,6 +8,7 @@ import { RenderChartClient } from "../infrastructure/charting/render-chart.clien
 import { BinanceMarketData } from "../infrastructure/market-data/binance-market-data.ts";
 import { RegisterOrGetUserUseCase } from "../application/use-cases/register-or-get-user.use-case.ts";
 import { SubscribeToInstrumentUseCase } from "../application/use-cases/subscribe-to-instrument.use-case.ts";
+import { RequestChartPackUseCase } from "../application/use-cases/request-chart-pack.use-case.ts";
 import { DispatchScheduledSignalsUseCase } from "../application/use-cases/dispatch-scheduled-signals.use-case.ts";
 import { TelegramWebhookHandler } from "../presentation/http/telegram.webhook.ts";
 import { InternalRouter } from "../presentation/http/internal.router.ts";
@@ -27,18 +28,22 @@ export class WorkerCompositionRoot {
     const registerOrGetUser = new RegisterOrGetUserUseCase(users);
     this.subscribeToInstrument = new SubscribeToInstrumentUseCase(subscriptions);
 
+    const chartPack = new RequestChartPackUseCase(
+      new BinanceMarketData(),
+      new RenderChartClient(env),
+    );
+
     const dispatch = new DispatchScheduledSignalsUseCase(
       subscriptions,
       users,
       signals,
-      new BinanceMarketData(),
-      new RenderChartClient(env),
+      chartPack,
       new GeminiAnalyzer(env),
       new TelegramHttpGateway(env),
     );
 
     this.telegramWebhook = new TelegramWebhookHandler(env, registerOrGetUser);
-    this.internalRouter = new InternalRouter(env);
+    this.internalRouter = new InternalRouter(env, chartPack);
     this.scheduledSignals = new ScheduledSignalsHandler(dispatch);
   }
 }

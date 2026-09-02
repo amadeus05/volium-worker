@@ -1,3 +1,4 @@
+import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
 import type { WorkerEnv } from "../../env.d.ts";
 
@@ -14,8 +15,13 @@ type GeminiGenerateBody = {
 export class GeminiAnalyzer implements LlmAnalyzerPort {
   constructor(private readonly env: WorkerEnv) {}
 
-  async interpret(imageUrl: string): Promise<ChartAnalysis> {
-    const image = await this.loadImage(imageUrl);
+  async interpret(pack: ChartPack): Promise<ChartAnalysis> {
+    const [daily, hourly, fiveMin] = await Promise.all([
+      this.loadImage(pack.daily.imageUrl),
+      this.loadImage(pack.hourly.imageUrl),
+      this.loadImage(pack.fiveMin.imageUrl),
+    ]);
+
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${this.env.LLM_MODEL}:generateContent`,
       {
@@ -30,9 +36,17 @@ export class GeminiAnalyzer implements LlmAnalyzerPort {
               role: "user",
               parts: [
                 {
-                  text: "Ты аналитик SMC/ICT. По скрину графика верни JSON: direction (long|short|neutral) и summary — 1-2 предложения на русском.",
+                  text: [
+                    `Тикер ${pack.symbol}. Три скрина:`,
+                    "1) 1D без слоёв — старший контекст.",
+                    "2) 1H сессии + BSL/SSL.",
+                    "3) 5m сессии — зона входа.",
+                    "Ты аналитик SMC/ICT. Верни JSON: direction (long|short|neutral) и summary — 1-2 предложения на русском.",
+                  ].join(" "),
                 },
-                { inlineData: image },
+                { inlineData: daily },
+                { inlineData: hourly },
+                { inlineData: fiveMin },
               ],
             },
           ],

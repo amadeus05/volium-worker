@@ -8,5 +8,6 @@
     "types": [],
     "noEmit": true
   },
-  "include": ["src", "worker-configuration.d.ts"]
+  "include": ["src", "worker-configuration.d.ts"],
+  "exclude": ["src/scripts"]
 }

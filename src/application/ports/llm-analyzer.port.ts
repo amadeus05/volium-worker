@@ -1,8 +1,10 @@
+import type { ChartPack } from "./chart-pack.ts";
+
 export type ChartAnalysis = {
   summary: string;
   direction: "long" | "short" | "neutral";
 };
 
 export interface LlmAnalyzerPort {
-  interpret(imageUrl: string): Promise<ChartAnalysis>;
+  interpret(pack: ChartPack): Promise<ChartAnalysis>;
 }
