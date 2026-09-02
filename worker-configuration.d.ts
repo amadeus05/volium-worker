@@ -7,7 +7,7 @@ declare namespace Cloudflare {
 	}
 	interface Env {
 		DB: D1Database;
-		RENDERER_BASE_URL: "https://volium-renderer.onrender.com";
+		RENDERER_BASE_URL: "https://volium-render-api.onrender.com";
 	}
 }
 interface Env extends Cloudflare.Env {}

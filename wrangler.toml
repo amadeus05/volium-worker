@@ -11,7 +11,7 @@ database_name = "volium"
 database_id = "replace-me"
 
 [vars]
-RENDERER_BASE_URL = "https://volium-renderer.onrender.com"
+RENDERER_BASE_URL = "https://volium-render-api.onrender.com"
 LLM_MODEL = "gemini-3.6-flash"
 
 [alias]
