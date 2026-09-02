@@ -1,8 +1,8 @@
 import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
 import type { WorkerEnv } from "../../env.d.ts";
-
-const DIRECTIONS = new Set<ChartAnalysis["direction"]>(["long", "short", "neutral"]);
+import { parseChartAnalysis } from "./parse-chart-analysis.ts";
+import { SMC_SYSTEM_PROMPT } from "./smc-system-prompt.ts";
 
 type GeminiErrorBody = { error?: { message?: string } };
 
@@ -22,6 +22,7 @@ export class GeminiAnalyzer implements LlmAnalyzerPort {
       this.loadImage(pack.fiveMin.imageUrl),
     ]);
 
+    const asOf = pack.asOfUtc ?? new Date().toISOString();
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${this.env.LLM_MODEL}:generateContent`,
       {
@@ -31,36 +32,56 @@ export class GeminiAnalyzer implements LlmAnalyzerPort {
           "x-goog-api-key": this.env.LLM_API_KEY,
         },
         body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SMC_SYSTEM_PROMPT }] },
           contents: [
             {
               role: "user",
               parts: [
                 {
                   text: [
-                    `Тикер ${pack.symbol}. Три скрина:`,
-                    "1) 1D без слоёв — старший контекст.",
-                    "2) 1H сессии + BSL/SSL.",
-                    "3) 5m сессии — зона входа.",
-                    "Ты аналитик SMC/ICT. Верни JSON: direction (long|short|neutral) и summary — 1-2 предложения на русском.",
+                    `Тикер ${pack.symbol}.`,
+                    `Последняя закрытая свеча (UTC): ${asOf}.`,
+                    "Фото по порядку: 1 — 1D, 2 — 1H сессии+BSL/SSL, 3 — 5m зона входа.",
                   ].join(" "),
                 },
+                { text: "Фото 1 — 1D, старший тренд." },
                 { inlineData: daily },
+                { text: "Фото 2 — 1H, сессии и снятие ликвидности." },
                 { inlineData: hourly },
+                { text: "Фото 3 — 5m, модель входа." },
                 { inlineData: fiveMin },
               ],
             },
           ],
           generationConfig: {
-            maxOutputTokens: 1024,
+            maxOutputTokens: 2048,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: "MINIMAL" },
+            thinkingConfig: { thinkingLevel: "MEDIUM" },
             responseSchema: {
               type: "OBJECT",
               properties: {
-                summary: { type: "STRING" },
+                verdict: { type: "STRING", enum: ["enter", "skip", "wait"] },
                 direction: { type: "STRING", enum: ["long", "short", "neutral"] },
+                score: { type: "INTEGER" },
+                summary: { type: "STRING" },
+                mainRisk: { type: "STRING" },
+                entry: { type: "NUMBER", nullable: true },
+                sl: { type: "NUMBER", nullable: true },
+                tp: { type: "NUMBER", nullable: true },
+                points: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      id: { type: "INTEGER" },
+                      ok: { type: "BOOLEAN" },
+                      why: { type: "STRING" },
+                    },
+                    required: ["id", "ok", "why"],
+                  },
+                },
               },
-              required: ["summary", "direction"],
+              required: ["verdict", "direction", "score", "summary", "mainRisk", "points"],
             },
           },
         }),
@@ -74,7 +95,7 @@ export class GeminiAnalyzer implements LlmAnalyzerPort {
 
     const text =
       payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
-    return parseAnalysis(text);
+    return parseChartAnalysis(text, "GeminiAnalyzer");
   }
 
   private async loadImage(imageUrl: string): Promise<{ mimeType: string; data: string }> {
@@ -87,19 +108,6 @@ export class GeminiAnalyzer implements LlmAnalyzerPort {
     const bytes = new Uint8Array(await response.arrayBuffer());
     return { mimeType, data: bytesToBase64(bytes) };
   }
-}
-
-function parseAnalysis(text: string): ChartAnalysis {
-  const parsed = JSON.parse(text) as Partial<ChartAnalysis>;
-  const direction = parsed.direction;
-  if (typeof parsed.summary !== "string" || parsed.summary.trim() === "") {
-    throw new Error("GeminiAnalyzer: empty summary");
-  }
-  if (direction === undefined || !DIRECTIONS.has(direction)) {
-    throw new Error("GeminiAnalyzer: invalid direction");
-  }
-
-  return { summary: parsed.summary.trim(), direction };
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

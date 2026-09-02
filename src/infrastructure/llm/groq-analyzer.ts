@@ -1,6 +1,5 @@
 import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
-import type { AppLogger } from "../../application/ports/app-logger.port.ts";
 import type { WorkerEnv } from "../../env.d.ts";
 import { SMC_SYSTEM_PROMPT } from "./smc-system-prompt.ts";
 
@@ -20,21 +19,9 @@ type GroqEnv = WorkerEnv & {
 };
 
 export class GroqAnalyzer implements LlmAnalyzerPort {
-  constructor(
-    private readonly env: GroqEnv,
-    private readonly logger: AppLogger | null = null,
-  ) {}
+  constructor(private readonly env: GroqEnv) {}
 
   async interpret(pack: ChartPack): Promise<ChartAnalysis> {
-    try {
-      return await this.run(pack);
-    } catch (error) {
-      await this.logger?.error(`Groq отвалился · ${pack.symbol}`, { scope: "llm", error });
-      throw error;
-    }
-  }
-
-  private async run(pack: ChartPack): Promise<ChartAnalysis> {
     const model = this.env.LLM_FALLBACK_MODEL?.trim() || DEFAULT_GROQ_MODEL;
     const [daily, hourly, fiveMin] = await Promise.all([
       this.loadImage(pack.daily.imageUrl),

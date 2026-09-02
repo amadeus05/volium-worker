@@ -8,4 +8,5 @@ export type ChartPack = {
   daily: ChartShot;
   hourly: ChartShot;
   fiveMin: ChartShot;
+  asOfUtc?: string;
 };
