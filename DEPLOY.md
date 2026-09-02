@@ -81,7 +81,7 @@ npx wrangler d1 migrations apply volium --local
 
 ## 4. Секреты (не в git)
 
-В `wrangler.toml` `[vars]` — публичное: `RENDERER_BASE_URL`, `LLM_MODEL`.
+В `wrangler.toml` `[vars]` — публичное: `RENDERER_BASE_URL`, `LLM_MODEL`, `TELEGRAM_LOG_CHAT_ID` (чат, куда бот шлёт служебные логи).
 
 В Cloudflare Secrets (прод):
 
@@ -212,6 +212,7 @@ curl -sS -H "Authorization: Bearer ${RENDERER_SECRET}" \
 ```text
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_LOG_CHAT_ID=
 RENDERER_SECRET=
 LLM_API_KEY=
 ```

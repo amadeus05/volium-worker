@@ -4,3 +4,5 @@ export type { ChartRendererPort } from "./chart-renderer.port.ts";
 export type { ChartPack, ChartShot } from "./chart-pack.ts";
 export type { LlmAnalyzerPort, ChartAnalysis } from "./llm-analyzer.port.ts";
 export type { TelegramGatewayPort, OutgoingPhoto } from "./telegram-gateway.port.ts";
+export type { AppLogger, LogContext } from "./app-logger.port.ts";
+export { LogLevel } from "./app-logger.port.ts";
