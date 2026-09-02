@@ -33,16 +33,22 @@ export class WorkerCompositionRoot {
       new RenderChartClient(env),
     );
 
+    const telegram = new TelegramHttpGateway(env);
     const dispatch = new DispatchScheduledSignalsUseCase(
       subscriptions,
       users,
       signals,
       chartPack,
       new GeminiAnalyzer(env),
-      new TelegramHttpGateway(env),
+      telegram,
     );
 
-    this.telegramWebhook = new TelegramWebhookHandler(env, registerOrGetUser);
+    this.telegramWebhook = new TelegramWebhookHandler(
+      env,
+      registerOrGetUser,
+      this.subscribeToInstrument,
+      telegram,
+    );
     this.internalRouter = new InternalRouter(env, chartPack);
     this.scheduledSignals = new ScheduledSignalsHandler(dispatch);
   }
