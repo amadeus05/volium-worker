@@ -1,17 +1,47 @@
-import type { TelegramGatewayPort } from "../../application/ports/telegram-gateway.port.ts";
-import type { OutgoingPhoto } from "../../application/ports/telegram-gateway.port.ts";
+import type { OutgoingPhoto, TelegramGatewayPort } from "../../application/ports/telegram-gateway.port.ts";
 import type { TelegramChatId } from "../../domain/user/telegram-chat-id.ts";
 import type { WorkerEnv } from "../../env.d.ts";
+
+const PHOTO_CAPTION_LIMIT = 1024;
+const TEXT_LIMIT = 4096;
+
+type TelegramApiResponse = {
+  ok: boolean;
+  description?: string;
+};
 
 export class TelegramHttpGateway implements TelegramGatewayPort {
   constructor(private readonly env: WorkerEnv) {}
 
-  sendPhoto(_message: OutgoingPhoto): Promise<void> {
-    void this.env;
-    throw new Error("TelegramHttpGateway.sendPhoto: not implemented");
+  sendPhoto(message: OutgoingPhoto): Promise<void> {
+    return this.call("sendPhoto", {
+      chat_id: message.chatId.toString(),
+      photo: message.imageUrl,
+      caption: clip(message.caption, PHOTO_CAPTION_LIMIT),
+    });
   }
 
-  sendText(_chatId: TelegramChatId, _text: string): Promise<void> {
-    throw new Error("TelegramHttpGateway.sendText: not implemented");
+  sendText(chatId: TelegramChatId, text: string): Promise<void> {
+    return this.call("sendMessage", {
+      chat_id: chatId.toString(),
+      text: clip(text, TEXT_LIMIT),
+    });
   }
+
+  private async call(method: string, payload: Record<string, string>): Promise<void> {
+    const response = await fetch(`https://api.telegram.org/bot${this.env.TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const body = (await response.json()) as TelegramApiResponse;
+    if (!response.ok || !body.ok) {
+      throw new Error(`Telegram ${method}: ${body.description ?? String(response.status)}`);
+    }
+  }
+}
+
+function clip(value: string, max: number): string {
+  return value.length <= max ? value : value.slice(0, max);
 }
