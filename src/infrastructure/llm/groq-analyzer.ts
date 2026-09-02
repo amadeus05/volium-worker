@@ -1,10 +1,11 @@
 import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
 import type { WorkerEnv } from "../../env.d.ts";
+import { parseChartAnalysis } from "./parse-chart-analysis.ts";
 import { SMC_SYSTEM_PROMPT } from "./smc-system-prompt.ts";
 
 const GROQ_CHAT = "https://api.groq.com/openai/v1/chat/completions";
-export const DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b";
+const DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b";
 
 type GroqChatResponse = {
   error?: { message?: string };
@@ -29,7 +30,7 @@ export class GroqAnalyzer implements LlmAnalyzerPort {
       this.loadImage(pack.fiveMin.imageUrl),
     ]);
 
-    const asOf = packAsOf(pack);
+    const asOf = pack.asOfUtc ?? new Date().toISOString();
     const response = await fetch(GROQ_CHAT, {
       method: "POST",
       headers: {
@@ -77,12 +78,7 @@ export class GroqAnalyzer implements LlmAnalyzerPort {
       throw new Error("GroqAnalyzer: empty content");
     }
 
-    try {
-      return parseGroqAnalysis(normalizeGroqJson(text));
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(reason);
-    }
+    return parseChartAnalysis(normalizeGroqJson(text), "GroqAnalyzer");
   }
 
   private async loadImage(imageUrl: string): Promise<string> {
@@ -99,44 +95,6 @@ export class GroqAnalyzer implements LlmAnalyzerPort {
     const bytes = new Uint8Array(await response.arrayBuffer());
     return `data:${mimeType};base64,${bytesToBase64(bytes)}`;
   }
-}
-
-function packAsOf(pack: ChartPack): string {
-  const extra = pack as ChartPack & { asOfUtc?: string };
-  return extra.asOfUtc ?? new Date().toISOString();
-}
-
-function parseGroqAnalysis(text: string): ChartAnalysis {
-  const parsed = JSON.parse(text) as {
-    direction?: string;
-    verdict?: string;
-    score?: number;
-    summary?: string;
-    mainRisk?: string;
-  };
-  if (typeof parsed.summary !== "string" || parsed.summary.trim() === "") {
-    throw new Error("GroqAnalyzer: empty summary");
-  }
-  if (parsed.direction !== "long" && parsed.direction !== "short" && parsed.direction !== "neutral") {
-    throw new Error("GroqAnalyzer: invalid direction");
-  }
-
-  const verdictLabel =
-    parsed.verdict === "enter"
-      ? "ВХОДИТЬ"
-      : parsed.verdict === "wait"
-        ? "ЖДАТЬ ПОДТВЕРЖДЕНИЯ"
-        : parsed.verdict === "skip"
-          ? "ПРОПУСТИТЬ"
-          : null;
-  const score = typeof parsed.score === "number" ? `${parsed.score}/5` : null;
-  const risk = typeof parsed.mainRisk === "string" ? parsed.mainRisk.trim() : "";
-  const headline = [verdictLabel, parsed.direction, score].filter(Boolean).join(" · ");
-
-  return {
-    direction: parsed.direction,
-    summary: `${headline}\n${parsed.summary.trim()}${risk === "" ? "" : `\nРиск: ${risk}`}`,
-  } as ChartAnalysis;
 }
 
 type LoosePoint = {
