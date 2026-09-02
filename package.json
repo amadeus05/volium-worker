@@ -16,6 +16,7 @@
     "@volium/shared-kernel": "*"
   },
   "devDependencies": {
+    "@types/node": "^24.3.0",
     "typescript": "^5.6.3",
     "wrangler": "^4.34.0"
   }

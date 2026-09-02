@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true,
+    "paths": {
+      "@volium/contracts": ["../../packages/contracts/src/index.ts"],
+      "@volium/shared-kernel": ["../../packages/shared-kernel/src/index.ts"]
+    }
+  },
+  "include": ["./**/*.ts", "../../worker-configuration.d.ts"]
+}
