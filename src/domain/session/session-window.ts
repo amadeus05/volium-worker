@@ -43,24 +43,30 @@ export class SessionWindow extends ValueObject<Props> {
     return this.props.endMinute;
   }
 
-  contains(clock: SessionClock, utcMs: number): boolean {
+  bounds(clock: SessionClock, utcMs: number): { start: number; end: number } {
     const ymd = clock.localYmd(utcMs, this.timeZone);
-    const start = clock.at(
-      this.timeZone,
-      ymd.year,
-      ymd.month,
-      ymd.day,
-      this.startHour,
-      this.startMinute,
-    );
-    const end = clock.at(
-      this.timeZone,
-      ymd.year,
-      ymd.month,
-      ymd.day,
-      this.endHour,
-      this.endMinute,
-    );
+    return {
+      start: clock.at(
+        this.timeZone,
+        ymd.year,
+        ymd.month,
+        ymd.day,
+        this.startHour,
+        this.startMinute,
+      ),
+      end: clock.at(
+        this.timeZone,
+        ymd.year,
+        ymd.month,
+        ymd.day,
+        this.endHour,
+        this.endMinute,
+      ),
+    };
+  }
+
+  contains(clock: SessionClock, utcMs: number): boolean {
+    const { start, end } = this.bounds(clock, utcMs);
     return utcMs >= start && utcMs < end;
   }
 }
