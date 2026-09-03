@@ -83,11 +83,18 @@ test("снятие сессионной ликвидности только из
 test("крон шлёт открытие один раз", async () => {
   const user = User.register(TelegramChatId.from("1"));
   const sent: string[] = [];
+  const renders: string[] = [];
   const ledger = new MemoryLedger();
   const dispatch = new DispatchScheduledSignalsUseCase(
     new StaticSubscriptions([Subscription.open(user.id, instrument)]),
     new StaticUsers([user]),
     { loadSnapshot: async () => ({ candles: [] }) },
+    {
+      render: async (request) => {
+        renders.push(request.timeframe);
+        return { requestId: request.requestId, imageUrl: "https://img/1h.png", contentType: "image/png" };
+      },
+    },
     {
       sendPhoto: async () => undefined,
       sendText: async (_chat, text) => {
@@ -102,6 +109,45 @@ test("крон шлёт открытие один раз", async () => {
   await dispatch.execute(instrument, now);
   await dispatch.execute(instrument, now);
   assert.deepEqual(sent, ["London открылась"]);
+  assert.deepEqual(renders, []);
+});
+
+test("снятие сессионной ликвидности уходит фото 1H", async () => {
+  const user = User.register(TelegramChatId.from("1"));
+  const photos: Array<{ caption: string; imageUrl: string }> = [];
+  const texts: string[] = [];
+  const dispatch = new DispatchScheduledSignalsUseCase(
+    new StaticSubscriptions([Subscription.open(user.id, instrument)]),
+    new StaticUsers([user]),
+    { loadSnapshot: async () => ({ candles: hours("2026-09-02", {
+      "01:00": { high: 77372, low: 76718.48 },
+      "03:00": { high: 77792, low: 77314.51 },
+      "09:00": { high: 77049.4, low: 76484.64 },
+    }) }) },
+    {
+      render: async (request) => {
+        assert.equal(request.timeframe, "1h");
+        assert.equal(request.layers?.sweeps, true);
+        return { requestId: request.requestId, imageUrl: "https://img/1h.png", contentType: "image/png" };
+      },
+    },
+    {
+      sendPhoto: async (message) => {
+        photos.push({ caption: message.caption, imageUrl: message.imageUrl });
+      },
+      sendText: async (_chat, text) => {
+        texts.push(text);
+      },
+    } satisfies TelegramGatewayPort,
+    new MemoryLedger(),
+    clock,
+  );
+
+  await dispatch.execute(instrument, utc("2026-09-02T09:05:00Z"));
+  assert.deepEqual(texts, ["London открылась"]);
+  assert.equal(photos.length, 1);
+  assert.equal(photos[0]?.imageUrl, "https://img/1h.png");
+  assert.match(photos[0]?.caption ?? "", /Снятие сессионной ликвидности/);
 });
 
 function hours(day: string, overlay: Record<string, { high: number; low: number }>): Candle[] {

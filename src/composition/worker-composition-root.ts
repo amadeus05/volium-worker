@@ -28,7 +28,8 @@ export class WorkerCompositionRoot {
     this.subscribeToInstrument = new SubscribeToInstrumentUseCase(subscriptions);
 
     const marketData = new BinanceMarketData();
-    const chartPack = new RequestChartPackUseCase(marketData, new RenderChartClient(env));
+    const charts = new RenderChartClient(env);
+    const chartPack = new RequestChartPackUseCase(marketData, charts);
 
     const telegram = new TelegramHttpGateway(env);
     const clock = new LuxonSessionClock();
@@ -36,6 +37,7 @@ export class WorkerCompositionRoot {
       subscriptions,
       users,
       marketData,
+      charts,
       telegram,
       new D1NoticeLedger(env),
       clock,
