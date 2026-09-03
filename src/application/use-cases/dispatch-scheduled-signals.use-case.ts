@@ -1,5 +1,3 @@
-import type { Candle } from "../ports/market-data.port.ts";
-import type { ChartRendererPort } from "../ports/chart-renderer.port.ts";
 import type { NoticeLedger } from "../ports/notice-ledger.port.ts";
 import type { SessionEventsPort } from "../ports/session-events.port.ts";
 import type { TelegramGatewayPort } from "../ports/telegram-gateway.port.ts";
@@ -13,7 +11,6 @@ export class DispatchScheduledSignalsUseCase {
     private readonly subscriptions: SubscriptionRepository,
     private readonly users: UserRepository,
     private readonly events: SessionEventsPort,
-    private readonly charts: ChartRendererPort,
     private readonly telegram: TelegramGatewayPort,
     private readonly ledger: NoticeLedger,
   ) {}
@@ -25,25 +22,13 @@ export class DispatchScheduledSignalsUseCase {
     }
 
     const snapshot = await this.events.load(instrument, nowUtcMs);
-    if (snapshot.candles.length === 0) {
-      throw new Error("нет часовых свечей");
-    }
-
-    const symbol = instrument.ticker.toString();
-    let sweepImageUrl: string | null | undefined;
 
     for (const notice of snapshot.notices) {
       if (await this.ledger.exists(notice.id)) {
         continue;
       }
 
-      let imageUrl: string | null = null;
-      if (notice.kind === "liquidity") {
-        if (sweepImageUrl === undefined) {
-          sweepImageUrl = await this.sweepChart(symbol, snapshot.candles);
-        }
-        imageUrl = sweepImageUrl;
-      }
+      const imageUrl = notice.kind === "liquidity" ? snapshot.imageUrl : null;
 
       for (const subscription of subscribers) {
         const user = await this.users.findById(subscription.userId);
@@ -54,25 +39,6 @@ export class DispatchScheduledSignalsUseCase {
       }
 
       await this.ledger.claim(notice.id);
-    }
-  }
-
-  private async sweepChart(symbol: string, hourly: Candle[]): Promise<string | null> {
-    if (hourly.length === 0) {
-      return null;
-    }
-    try {
-      const chart = await this.charts.render({
-        requestId: crypto.randomUUID(),
-        symbol,
-        timeframe: "1h",
-        candles: hourly,
-        title: `${symbol} 1H`,
-        layers: { sessions: true, sweeps: true },
-      });
-      return chart.imageUrl;
-    } catch {
-      return null;
     }
   }
 

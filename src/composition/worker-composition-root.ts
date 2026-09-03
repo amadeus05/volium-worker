@@ -37,7 +37,6 @@ export class WorkerCompositionRoot {
       subscriptions,
       users,
       events,
-      charts,
       telegram,
       new D1NoticeLedger(env),
     );

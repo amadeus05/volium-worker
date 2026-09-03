@@ -43,13 +43,13 @@ test("klines 403 — ошибка, не пустой снимок", async () => 
   await assert.rejects(() => new RendererKlinesClient(env).loadSnapshot(instrument), /Renderer klines 403/);
 });
 
-test("events: now уходит в query, notices как есть", async () => {
+test("events: now уходит в query, notices и imageUrl", async () => {
   const seen: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request) => {
     seen.push(String(input));
     return Response.json({
-      candles: [{ openTime: 1, open: 2, high: 3, low: 1, close: 2, volume: 9 }],
       notices: [{ id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" }],
+      imageUrl: null,
     });
   }) as typeof fetch;
 
@@ -57,11 +57,28 @@ test("events: now уходит в query, notices как есть", async () => {
   assert.match(seen[0] ?? "", /\/events\?/);
   assert.match(seen[0] ?? "", /now=1788422700000/);
   assert.equal(snapshot.notices[0]?.text, "London открылась");
-  assert.equal(snapshot.candles.length, 1);
+  assert.equal(snapshot.imageUrl, null);
 });
 
-test("events: пустые свечи — тик не глотает", async () => {
+test("events: снятие несёт imageUrl, свечей в клиенте нет", async () => {
   globalThis.fetch = (async () =>
-    Response.json({ candles: [], notices: [] })) as typeof fetch;
-  await assert.rejects(() => new RendererEventsClient(env).load(instrument, 1), /нет часовых свечей/);
+    Response.json({
+      notices: [
+        {
+          id: "session-liquidity:BTCUSDT:1:high",
+          text: "Снятие сессионной ликвидности",
+          kind: "liquidity",
+        },
+      ],
+      imageUrl: "https://img/1h.png",
+    })) as typeof fetch;
+
+  const snapshot = await new RendererEventsClient(env).load(instrument, 1);
+  assert.equal(snapshot.imageUrl, "https://img/1h.png");
+  assert.equal("candles" in snapshot, false);
+});
+
+test("events: нет notices — ошибка", async () => {
+  globalThis.fetch = (async () => Response.json({ imageUrl: null })) as typeof fetch;
+  await assert.rejects(() => new RendererEventsClient(env).load(instrument, 1), /нет notices/);
 });

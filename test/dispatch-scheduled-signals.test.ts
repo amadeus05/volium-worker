@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ChartRendererPort } from "../src/application/ports/chart-renderer.port.ts";
 import type { NoticeLedger } from "../src/application/ports/notice-ledger.port.ts";
 import type { SessionEventsPort, SessionEventsSnapshot } from "../src/application/ports/session-events.port.ts";
 import type { TelegramGatewayPort } from "../src/application/ports/telegram-gateway.port.ts";
@@ -36,20 +35,6 @@ test("ошибка рендерера — тик падает, Telegram молч
   assert.equal(ledger.size, 0);
 });
 
-test("пустой снимок часовика — тик падает, открытие не claim'ится", async () => {
-  const inbox = new Inbox();
-  const ledger = new MemoryLedger();
-  const dispatch = makeDispatch({
-    events: { load: async () => ({ candles: [], notices: londonOpenAndSweep() }) },
-    inbox,
-    ledger,
-  });
-
-  await assert.rejects(() => dispatch.execute(instrument, now), /нет часовых свечей/);
-  assert.deepEqual(inbox.texts, []);
-  assert.equal(ledger.size, 0);
-});
-
 test("открытие London и BSL Азии уходят вместе, повторный тик молчит", async () => {
   const inbox = new Inbox();
   const dispatch = makeDispatch({ inbox });
@@ -61,17 +46,12 @@ test("открытие London и BSL Азии уходят вместе, пов�
   assert.equal(inbox.photos.length, 1);
   assert.equal(inbox.photos[0]?.imageUrl, "https://img/1h.png");
   assert.match(inbox.photos[0]?.caption ?? "", /BSL · Tokyo → London/);
-  assert.equal(inbox.renders, 1);
 });
 
-test("рендер упал — снятие всё равно уходит текстом", async () => {
+test("картинки нет — снятие всё равно уходит текстом", async () => {
   const inbox = new Inbox();
   const dispatch = makeDispatch({
-    charts: {
-      render: async () => {
-        throw new Error("renderer 503");
-      },
-    },
+    events: { load: async () => ({ notices: londonOpenAndSweep(), imageUrl: null }) },
     inbox,
   });
 
@@ -115,7 +95,6 @@ test("Telegram упал на фото: открытие уже ушло, сня�
 
 function makeDispatch(opts: {
   events?: SessionEventsPort;
-  charts?: ChartRendererPort;
   telegram?: TelegramGatewayPort;
   inbox?: Inbox;
   ledger?: MemoryLedger;
@@ -126,14 +105,6 @@ function makeDispatch(opts: {
     new StaticSubscriptions([Subscription.open(user.id, instrument)]),
     new StaticUsers([user]),
     opts.events ?? { load: async () => londonSweptSnapshot() },
-    opts.charts ?? {
-      render: async (request) => {
-        inbox.renders += 1;
-        assert.equal(request.timeframe, "1h");
-        assert.equal(request.layers?.sweeps, true);
-        return { requestId: request.requestId, imageUrl: "https://img/1h.png", contentType: "image/png" };
-      },
-    },
     opts.telegram ?? inbox,
     opts.ledger ?? new MemoryLedger(),
   );
@@ -141,8 +112,8 @@ function makeDispatch(opts: {
 
 function londonSweptSnapshot(): SessionEventsSnapshot {
   return {
-    candles: [{ openTime: now, open: 77600, high: 78175, low: 77500, close: 77700, volume: 1 }],
     notices: londonOpenAndSweep(),
+    imageUrl: "https://img/1h.png",
   };
 }
 
@@ -160,7 +131,6 @@ function londonOpenAndSweep(): SessionEventsSnapshot["notices"] {
 class Inbox implements TelegramGatewayPort {
   texts: string[] = [];
   photos: Array<{ caption: string; imageUrl: string }> = [];
-  renders = 0;
 
   async sendPhoto(message: { caption: string; imageUrl: string }): Promise<void> {
     this.photos.push({ caption: message.caption, imageUrl: message.imageUrl });

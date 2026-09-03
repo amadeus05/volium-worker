@@ -36,6 +36,9 @@ for (;;) {
     for (const notice of fresh) {
       claimed.add(notice.id);
       console.log(notice.text);
+      if (notice.kind === "liquidity" && snapshot.imageUrl != null) {
+        console.log(snapshot.imageUrl);
+      }
       console.log("---");
     }
   } catch (error) {

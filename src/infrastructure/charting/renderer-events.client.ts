@@ -1,7 +1,6 @@
 import { DEFAULT_RENDER_CANDLES, type SessionNoticeDto, type SessionNoticeKind } from "@volium/contracts";
 import type { SessionEventsPort, SessionEventsSnapshot } from "../../application/ports/session-events.port.ts";
 import type { Instrument } from "../../domain/instrument/instrument.ts";
-import { asCandles } from "./renderer-klines.client.ts";
 import { rendererExchange, type RendererClientEnv } from "./renderer-env.ts";
 
 const KINDS = new Set<SessionNoticeKind>(["open", "close", "liquidity"]);
@@ -24,13 +23,8 @@ export class RendererEventsClient implements SessionEventsPort {
       throw new Error(`Renderer events ${response.status}: ${await response.text()}`);
     }
 
-    const payload = (await response.json()) as { candles?: unknown; notices?: unknown };
-    const candles = asCandles(payload.candles);
-    if (candles.length === 0) {
-      throw new Error("нет часовых свечей");
-    }
-
-    return { candles, notices: asNotices(payload.notices) };
+    const payload = (await response.json()) as { notices?: unknown; imageUrl?: unknown };
+    return { notices: asNotices(payload.notices), imageUrl: asImageUrl(payload.imageUrl) };
   }
 }
 
@@ -53,6 +47,16 @@ function asNotice(row: unknown): SessionNoticeDto {
     throw new Error("Renderer events: битое notice");
   }
   return { id, text, kind };
+}
+
+function asImageUrl(value: unknown): string | null {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value !== "string" || value === "") {
+    throw new Error("Renderer events: битый imageUrl");
+  }
+  return value;
 }
 
 function isKind(value: unknown): value is SessionNoticeKind {
