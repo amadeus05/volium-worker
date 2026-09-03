@@ -1,9 +1,13 @@
 import type { RenderChartRequest, RenderChartResponse } from "@volium/contracts";
 import type { ChartRendererPort } from "../../application/ports/chart-renderer.port.ts";
-import type { WorkerEnv } from "../../env.d.ts";
+
+type RendererEnv = {
+  RENDERER_BASE_URL: string;
+  RENDERER_SECRET: string;
+};
 
 export class RenderChartClient implements ChartRendererPort {
-  constructor(private readonly env: WorkerEnv) {}
+  constructor(private readonly env: RendererEnv) {}
 
   async render(request: RenderChartRequest): Promise<RenderChartResponse> {
     const response = await fetch(new URL("/render", this.env.RENDERER_BASE_URL), {

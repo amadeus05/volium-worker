@@ -1,8 +1,12 @@
 import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
-import type { WorkerEnv } from "../../env.d.ts";
 import { parseChartAnalysis } from "./parse-chart-analysis.ts";
 import { SMC_SYSTEM_PROMPT } from "./smc-system-prompt.ts";
+
+type GeminiEnv = {
+  LLM_API_KEY: string;
+  LLM_MODEL: string;
+};
 
 type GeminiErrorBody = { error?: { message?: string } };
 
@@ -13,7 +17,7 @@ type GeminiGenerateBody = {
 };
 
 export class GeminiAnalyzer implements LlmAnalyzerPort {
-  constructor(private readonly env: WorkerEnv) {}
+  constructor(private readonly env: GeminiEnv) {}
 
   async interpret(pack: ChartPack): Promise<ChartAnalysis> {
     const [daily, hourly, fiveMin] = await Promise.all([

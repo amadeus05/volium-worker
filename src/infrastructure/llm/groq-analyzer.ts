@@ -1,6 +1,5 @@
 import type { ChartPack } from "../../application/ports/chart-pack.ts";
 import type { ChartAnalysis, LlmAnalyzerPort } from "../../application/ports/llm-analyzer.port.ts";
-import type { WorkerEnv } from "../../env.d.ts";
 import { parseChartAnalysis } from "./parse-chart-analysis.ts";
 import { SMC_SYSTEM_PROMPT } from "./smc-system-prompt.ts";
 
@@ -14,7 +13,7 @@ type GroqChatResponse = {
   }>;
 };
 
-type GroqEnv = WorkerEnv & {
+type GroqEnv = {
   LLM_FALLBACK_API_KEY?: string;
   LLM_FALLBACK_MODEL?: string;
 };
