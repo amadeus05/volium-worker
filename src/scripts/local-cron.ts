@@ -1,28 +1,33 @@
-import { ActiveSessionGate } from "../domain/session/active-session-gate.ts";
-import { TradeProfile } from "../domain/session/trade-profile.ts";
+import { BinanceMarketData } from "../infrastructure/market-data/binance-market-data.ts";
+import { Instrument } from "../domain/instrument/instrument.ts";
 import { Ticker } from "../domain/instrument/ticker.ts";
+import { Timeframe } from "../domain/instrument/timeframe.ts";
+import { SessionNotices } from "../domain/session/session-notices.ts";
+import { TradeProfile } from "../domain/session/trade-profile.ts";
 import { LuxonSessionClock } from "../infrastructure/time/luxon-session.clock.ts";
 
 const CRON_SECONDS = 5 * 60;
 const SYMBOL = "BTCUSDT";
 
 const args = process.argv.slice(2);
-const skipGate = args.includes("--no-gate");
 const intervalRaw = args.find((arg) => arg !== "--no-gate");
 const intervalSec = intervalRaw == null ? CRON_SECONDS : Number(intervalRaw);
 if (!Number.isFinite(intervalSec) || intervalSec <= 0) {
-  throw new Error("usage: npx tsx src/scripts/local-cron.ts [intervalSec] [--no-gate]");
+  throw new Error("usage: npx tsx src/scripts/local-cron.ts [intervalSec]");
 }
 
-const sessionGate = new ActiveSessionGate(new LuxonSessionClock());
-const profile = TradeProfile.for(Ticker.from(SYMBOL));
+const clock = new LuxonSessionClock();
+const notices = new SessionNotices(clock);
+const marketData = new BinanceMarketData();
+const instrument = Instrument.of(Ticker.from(SYMBOL), Timeframe.from("1h"));
+const profile = TradeProfile.for(instrument.ticker);
 if (profile == null) {
   throw new Error(`local-cron: нет торгового профиля для ${SYMBOL}`);
 }
 
-console.log(
-  `local-cron ${SYMBOL} каждые ${intervalSec}с · Ctrl+C стоп · LLM выключен${skipGate ? " · гейт выключен" : ""}`,
-);
+const claimed = new Set<string>();
+
+console.log(`local-cron ${SYMBOL} каждые ${intervalSec}с · Ctrl+C стоп · Telegram не шлём`);
 
 let round = 0;
 for (;;) {
@@ -30,10 +35,16 @@ for (;;) {
   const started = Date.now();
   console.log(`\n—— раунд ${round} ${new Date().toISOString()} ——`);
   try {
-    if (!skipGate && !sessionGate.contains(started, profile)) {
-      console.log("вне указанной сессии");
-    } else {
-      console.log("внутри сессии — рендер и LLM не вызываем");
+    const hourly = (await marketData.loadSnapshot(instrument)).candles;
+    const pending = notices.list(SYMBOL, profile, hourly, started);
+    const fresh = pending.filter((notice) => !claimed.has(notice.id));
+    if (fresh.length === 0) {
+      console.log("новых уведомлений нет");
+    }
+    for (const notice of fresh) {
+      claimed.add(notice.id);
+      console.log(notice.text);
+      console.log("---");
     }
   } catch (error) {
     console.error("раунд упал", error);

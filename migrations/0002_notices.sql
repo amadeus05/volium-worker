@@ -1,0 +1,4 @@
+CREATE TABLE notices (
+  id TEXT PRIMARY KEY,
+  sent_at INTEGER NOT NULL
+);

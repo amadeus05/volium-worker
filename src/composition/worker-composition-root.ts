@@ -1,6 +1,7 @@
 import type { WorkerEnv } from "../env.d.ts";
 import { D1UserRepository } from "../infrastructure/persistence/d1-user.repository.ts";
 import { D1SubscriptionRepository } from "../infrastructure/persistence/d1-subscription.repository.ts";
+import { D1NoticeLedger } from "../infrastructure/persistence/d1-notice.ledger.ts";
 import { TelegramHttpGateway } from "../infrastructure/telegram/telegram-http.gateway.ts";
 import { RenderChartClient } from "../infrastructure/charting/render-chart.client.ts";
 import { BinanceMarketData } from "../infrastructure/market-data/binance-market-data.ts";
@@ -11,7 +12,6 @@ import { DispatchScheduledSignalsUseCase } from "../application/use-cases/dispat
 import { TelegramWebhookHandler } from "../presentation/http/telegram.webhook.ts";
 import { InternalRouter } from "../presentation/http/internal.router.ts";
 import { ScheduledSignalsHandler } from "../presentation/cron/scheduled-signals.handler.ts";
-import { ActiveSessionGate } from "../domain/session/active-session-gate.ts";
 import { LuxonSessionClock } from "../infrastructure/time/luxon-session.clock.ts";
 
 export class WorkerCompositionRoot {
@@ -27,14 +27,19 @@ export class WorkerCompositionRoot {
     const registerOrGetUser = new RegisterOrGetUserUseCase(users);
     this.subscribeToInstrument = new SubscribeToInstrumentUseCase(subscriptions);
 
-    const chartPack = new RequestChartPackUseCase(
-      new BinanceMarketData(),
-      new RenderChartClient(env),
-    );
+    const marketData = new BinanceMarketData();
+    const chartPack = new RequestChartPackUseCase(marketData, new RenderChartClient(env));
 
     const telegram = new TelegramHttpGateway(env);
-    const sessionGate = new ActiveSessionGate(new LuxonSessionClock());
-    const dispatch = new DispatchScheduledSignalsUseCase(subscriptions, sessionGate);
+    const clock = new LuxonSessionClock();
+    const dispatch = new DispatchScheduledSignalsUseCase(
+      subscriptions,
+      users,
+      marketData,
+      telegram,
+      new D1NoticeLedger(env),
+      clock,
+    );
 
     this.telegramWebhook = new TelegramWebhookHandler(
       env,

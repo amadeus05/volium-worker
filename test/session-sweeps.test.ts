@@ -27,7 +27,7 @@ test("SSL: лой Tokyo первый раз прокалывает London", () =
   assert.equal(found[0]?.toSession, "London");
   assert.equal(found[0]?.level, 76718.48);
   assert.equal(found[0]?.sweepBarTime, utc("2026-09-02T09:00:00Z"));
-  assert.match(sessionSweepNotice(found[0]!), /^SSL · Tokyo → London/);
+  assert.match(sessionSweepNotice(found[0]!), /SSL · Tokyo → London/);
 });
 
 test("BSL: хай Tokyo снимает первая свеча London", () => {

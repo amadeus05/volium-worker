@@ -10,3 +10,5 @@ export { SweepTouch, SweepSide } from "./sweep-touch.ts";
 export type { LiquiditySweep } from "./liquidity-sweep.ts";
 export { sessionSweepNotice } from "./liquidity-sweep.ts";
 export { DetectLiquiditySweeps } from "./detect-liquidity-sweeps.ts";
+export { SessionNotices } from "./session-notices.ts";
+export type { SessionNotice } from "./session-notices.ts";
