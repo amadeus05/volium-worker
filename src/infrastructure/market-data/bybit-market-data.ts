@@ -41,6 +41,9 @@ export class BybitMarketData implements MarketDataPort {
     }
 
     const rows = [...(body.result?.list ?? [])].reverse();
+    if (rows.length === 0) {
+      throw new Error("Bybit: пустой kline");
+    }
     return { candles: rows.map(toCandle) };
   }
 }

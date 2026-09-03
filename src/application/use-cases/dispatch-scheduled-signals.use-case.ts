@@ -37,18 +37,17 @@ export class DispatchScheduledSignalsUseCase {
       return;
     }
 
-    let hourly: Candle[] = [];
-    try {
-      hourly = (await this.marketData.loadSnapshot(instrument)).candles;
-    } catch {
-      hourly = [];
+    const hourly = (await this.marketData.loadSnapshot(instrument)).candles;
+    if (hourly.length === 0) {
+      throw new Error("нет часовых свечей");
     }
+
     const pending = this.notices.list(instrument.ticker.toString(), profile, hourly, nowUtcMs);
     const symbol = instrument.ticker.toString();
     let sweepImageUrl: string | null | undefined;
 
     for (const notice of pending) {
-      if (!(await this.ledger.claim(notice.id))) {
+      if (await this.ledger.exists(notice.id)) {
         continue;
       }
 
@@ -67,6 +66,8 @@ export class DispatchScheduledSignalsUseCase {
         }
         await this.deliver(user.telegramChatId, notice.text, imageUrl);
       }
+
+      await this.ledger.claim(notice.id);
     }
   }
 

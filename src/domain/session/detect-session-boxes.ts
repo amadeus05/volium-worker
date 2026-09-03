@@ -32,9 +32,20 @@ export class DetectSessionBoxes {
       });
     };
 
+    let boundKey = "";
+    let start = Number.NaN;
+    let end = Number.NaN;
+
     for (const candle of candles) {
       const t = candle.openTime;
-      const { start, end } = window.bounds(this.clock, t);
+      const ymd = this.clock.localYmd(t, window.timeZone);
+      const key = `${ymd.year}-${ymd.month}-${ymd.day}`;
+      if (key !== boundKey) {
+        const bounds = window.bounds(this.clock, t);
+        start = bounds.start;
+        end = bounds.end;
+        boundKey = key;
+      }
       const inside = t >= start && t < end;
 
       if (inside) {

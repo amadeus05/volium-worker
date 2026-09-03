@@ -44,6 +44,23 @@ test("BSL: хай Tokyo снимает первая свеча London", () => {
   assert.equal(found[0]?.sweepBarTime, utc("2026-09-02T07:00:00Z"));
 });
 
+test("3 сентября: фитиль 07:00 UTC снимает хай Азии 77902, тело ниже", () => {
+  const candles = hours("2026-09-03", {
+    "02:00": { high: 77902, low: 77000 },
+    "07:00": { open: 77600, high: 78175, low: 77500, close: 77700 },
+  });
+
+  const found = detect(candles);
+  assert.equal(found.length, 1);
+  assert.equal(found[0]?.fromSession, "Tokyo");
+  assert.equal(found[0]?.toSession, "London");
+  assert.equal(found[0]?.side, "high");
+  assert.equal(found[0]?.level, 77902);
+  assert.equal(found[0]?.fromBarTime, utc("2026-09-03T02:00:00Z"));
+  assert.equal(found[0]?.sweepBarTime, utc("2026-09-03T07:00:00Z"));
+  assert.match(sessionSweepNotice(found[0]!), /BSL · Tokyo → London/);
+});
+
 test("повторный прокол того же края не даёт второе снятие", () => {
   const candles = hours("2026-09-02", {
     "01:00": { high: 77372, low: 76718 },
@@ -94,7 +111,7 @@ function detect(candles: Candle[]) {
 
 function hours(
   day: string,
-  overlay: Record<string, { high: number; low: number }>,
+  overlay: Record<string, Partial<Candle>> = {},
 ): Candle[] {
   const candles: Candle[] = [];
   for (let hour = 0; hour < 20; hour += 1) {
@@ -102,13 +119,13 @@ function hours(
       .plus({ hours: hour })
       .toMillis();
     const key = DateTime.fromMillis(openTime, { zone: "utc" }).toFormat("HH:mm");
-    const marked = overlay[key];
+    const marked = overlay[key] ?? {};
     candles.push({
       openTime,
-      open: 77000,
-      high: marked?.high ?? 77500,
-      low: marked?.low ?? 76800,
-      close: 77200,
+      open: marked.open ?? 77000,
+      high: marked.high ?? 77500,
+      low: marked.low ?? 76800,
+      close: marked.close ?? 77200,
       volume: 1,
     });
   }

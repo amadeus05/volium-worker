@@ -7,7 +7,7 @@ import type { SessionClock } from "./session-clock.ts";
 import type { TradeProfile } from "./trade-profile.ts";
 
 export const SESSION_CLOSE_GRACE_MS = 6 * 60 * 60 * 1000;
-export const SESSION_SWEEP_LOOKBACK_MS = 2 * 60 * 60 * 1000;
+export const SESSION_SWEEP_LOOKBACK_MS = SESSION_CLOSE_GRACE_MS;
 
 export type SessionNotice = {
   id: string;
@@ -47,7 +47,7 @@ export class SessionNotices {
       ChartSessions.sweepRoutes(),
     );
     for (const sweep of found) {
-      if (sweep.sweepBarTime < since) {
+      if (sweep.sweepBarTime <= since) {
         continue;
       }
       notices.push({
