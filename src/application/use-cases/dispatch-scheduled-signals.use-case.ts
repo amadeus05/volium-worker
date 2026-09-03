@@ -5,6 +5,8 @@ import type { SignalRepository } from "../../domain/signal/signal.repository.ts"
 import type { SubscriptionRepository } from "../../domain/subscription/subscription.repository.ts";
 import type { UserRepository } from "../../domain/user/user.repository.ts";
 import type { Instrument } from "../../domain/instrument/instrument.ts";
+import { ActiveSessionGate } from "../../domain/session/active-session-gate.ts";
+import { TradeProfile } from "../../domain/session/trade-profile.ts";
 import type { RequestChartPackUseCase } from "./request-chart-pack.use-case.ts";
 
 export class DispatchScheduledSignalsUseCase {
@@ -12,6 +14,7 @@ export class DispatchScheduledSignalsUseCase {
     private readonly subscriptions: SubscriptionRepository,
     private readonly users: UserRepository,
     private readonly signals: SignalRepository,
+    private readonly sessionGate: ActiveSessionGate,
     private readonly chartPack: RequestChartPackUseCase,
     private readonly llm: LlmAnalyzerPort,
     private readonly telegram: TelegramGatewayPort,
@@ -20,6 +23,11 @@ export class DispatchScheduledSignalsUseCase {
   async execute(instrument: Instrument): Promise<void> {
     const subscribers = await this.subscriptions.findActiveByInstrument(instrument);
     if (subscribers.length === 0) {
+      return;
+    }
+
+    const profile = TradeProfile.for(instrument.ticker);
+    if (profile == null || !this.sessionGate.contains(Date.now(), profile)) {
       return;
     }
 

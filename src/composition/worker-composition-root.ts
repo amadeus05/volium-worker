@@ -13,6 +13,8 @@ import { DispatchScheduledSignalsUseCase } from "../application/use-cases/dispat
 import { TelegramWebhookHandler } from "../presentation/http/telegram.webhook.ts";
 import { InternalRouter } from "../presentation/http/internal.router.ts";
 import { ScheduledSignalsHandler } from "../presentation/cron/scheduled-signals.handler.ts";
+import { ActiveSessionGate } from "../domain/session/active-session-gate.ts";
+import { LuxonSessionClock } from "../infrastructure/time/luxon-session.clock.ts";
 
 export class WorkerCompositionRoot {
   readonly telegramWebhook: TelegramWebhookHandler;
@@ -34,10 +36,12 @@ export class WorkerCompositionRoot {
     );
 
     const telegram = new TelegramHttpGateway(env);
+    const sessionGate = new ActiveSessionGate(new LuxonSessionClock());
     const dispatch = new DispatchScheduledSignalsUseCase(
       subscriptions,
       users,
       signals,
+      sessionGate,
       chartPack,
       new GeminiAnalyzer(env),
       telegram,
