@@ -4,7 +4,7 @@ import { D1SubscriptionRepository } from "../infrastructure/persistence/d1-subsc
 import { D1NoticeLedger } from "../infrastructure/persistence/d1-notice.ledger.ts";
 import { TelegramHttpGateway } from "../infrastructure/telegram/telegram-http.gateway.ts";
 import { RenderChartClient } from "../infrastructure/charting/render-chart.client.ts";
-import { BinanceMarketData } from "../infrastructure/market-data/binance-market-data.ts";
+import { BybitMarketData } from "../infrastructure/market-data/bybit-market-data.ts";
 import { RegisterOrGetUserUseCase } from "../application/use-cases/register-or-get-user.use-case.ts";
 import { SubscribeToInstrumentUseCase } from "../application/use-cases/subscribe-to-instrument.use-case.ts";
 import { RequestChartPackUseCase } from "../application/use-cases/request-chart-pack.use-case.ts";
@@ -27,7 +27,7 @@ export class WorkerCompositionRoot {
     const registerOrGetUser = new RegisterOrGetUserUseCase(users);
     this.subscribeToInstrument = new SubscribeToInstrumentUseCase(subscriptions);
 
-    const marketData = new BinanceMarketData();
+    const marketData = new BybitMarketData();
     const charts = new RenderChartClient(env);
     const chartPack = new RequestChartPackUseCase(marketData, charts);
 

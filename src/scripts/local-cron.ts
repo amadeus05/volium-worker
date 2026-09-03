@@ -1,4 +1,4 @@
-import { BinanceMarketData } from "../infrastructure/market-data/binance-market-data.ts";
+import { BybitMarketData } from "../infrastructure/market-data/bybit-market-data.ts";
 import { Instrument } from "../domain/instrument/instrument.ts";
 import { Ticker } from "../domain/instrument/ticker.ts";
 import { Timeframe } from "../domain/instrument/timeframe.ts";
@@ -18,7 +18,7 @@ if (!Number.isFinite(intervalSec) || intervalSec <= 0) {
 
 const clock = new LuxonSessionClock();
 const notices = new SessionNotices(clock);
-const marketData = new BinanceMarketData();
+const marketData = new BybitMarketData();
 const instrument = Instrument.of(Ticker.from(SYMBOL), Timeframe.from("1h"));
 const profile = TradeProfile.for(instrument.ticker);
 if (profile == null) {
