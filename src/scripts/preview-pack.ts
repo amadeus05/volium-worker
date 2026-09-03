@@ -1,6 +1,6 @@
 import { RequestChartPackUseCase } from "../application/use-cases/request-chart-pack.use-case.ts";
 import { RenderChartClient } from "../infrastructure/charting/render-chart.client.ts";
-import { BybitMarketData } from "../infrastructure/market-data/bybit-market-data.ts";
+import { RendererKlinesClient } from "../infrastructure/charting/renderer-klines.client.ts";
 
 const env = {
   RENDERER_BASE_URL: process.env.RENDERER_BASE_URL ?? "http://localhost:8000",
@@ -9,7 +9,7 @@ const env = {
 
 const symbol = process.argv[2] ?? "BTCUSDT";
 const pack = await new RequestChartPackUseCase(
-  new BybitMarketData(),
+  new RendererKlinesClient(env),
   new RenderChartClient(env),
 ).execute(symbol);
 

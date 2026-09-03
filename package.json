@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "local-cron": "npx tsx src/scripts/local-cron.ts",
-    "test": "node --import tsx --test test/active-session-gate.test.ts test/session-boxes.test.ts test/session-sweeps.test.ts test/session-notices.test.ts test/dispatch-scheduled-signals.test.ts test/bybit-market-data.test.ts",
+    "test": "node --import tsx --test test/active-session-gate.test.ts test/session-boxes.test.ts test/session-sweeps.test.ts test/session-notices.test.ts test/dispatch-scheduled-signals.test.ts test/renderer-clients.test.ts test/bybit-market-data.test.ts",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types"
   },

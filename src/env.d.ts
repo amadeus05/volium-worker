@@ -5,4 +5,5 @@ export interface WorkerEnv extends Env {
   RENDERER_SECRET: string;
   LLM_API_KEY: string;
   LLM_MODEL: string;
+  MARKET_EXCHANGE?: string;
 }

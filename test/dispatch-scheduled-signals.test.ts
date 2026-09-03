@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DateTime } from "luxon";
-import type { Candle } from "../src/application/ports/market-data.port.ts";
 import type { ChartRendererPort } from "../src/application/ports/chart-renderer.port.ts";
-import type { MarketDataPort } from "../src/application/ports/market-data-provider.port.ts";
 import type { NoticeLedger } from "../src/application/ports/notice-ledger.port.ts";
+import type { SessionEventsPort, SessionEventsSnapshot } from "../src/application/ports/session-events.port.ts";
 import type { TelegramGatewayPort } from "../src/application/ports/telegram-gateway.port.ts";
 import { DispatchScheduledSignalsUseCase } from "../src/application/use-cases/dispatch-scheduled-signals.use-case.ts";
 import { Instrument } from "../src/domain/instrument/instrument.ts";
@@ -15,26 +13,24 @@ import { User } from "../src/domain/user/user.ts";
 import { TelegramChatId } from "../src/domain/user/telegram-chat-id.ts";
 import type { UserRepository } from "../src/domain/user/user.repository.ts";
 import type { SubscriptionRepository } from "../src/domain/subscription/subscription.repository.ts";
-import { LuxonSessionClock } from "../src/infrastructure/time/luxon-session.clock.ts";
 
-const clock = new LuxonSessionClock();
 const instrument = Instrument.of(Ticker.from("BTCUSDT"), Timeframe.from("1h"));
-const now = utc("2026-09-03T07:05:00Z");
+const now = Date.parse("2026-09-03T07:05:00Z");
 
-test("свечи с Bybit обязательны: ошибка рынка — тик падает, Telegram молчит", async () => {
+test("ошибка рендерера — тик падает, Telegram молчит", async () => {
   const inbox = new Inbox();
   const ledger = new MemoryLedger();
   const dispatch = makeDispatch({
-    market: {
-      loadSnapshot: async () => {
-        throw new Error("Bybit 403");
+    events: {
+      load: async () => {
+        throw new Error("Renderer events 502: Bybit 403");
       },
     },
     inbox,
     ledger,
   });
 
-  await assert.rejects(() => dispatch.execute(instrument, now), /Bybit 403/);
+  await assert.rejects(() => dispatch.execute(instrument, now), /Renderer events 502/);
   assert.deepEqual(inbox.texts, []);
   assert.deepEqual(inbox.photos, []);
   assert.equal(ledger.size, 0);
@@ -44,7 +40,7 @@ test("пустой снимок часовика — тик падает, отк
   const inbox = new Inbox();
   const ledger = new MemoryLedger();
   const dispatch = makeDispatch({
-    market: { loadSnapshot: async () => ({ candles: [] }) },
+    events: { load: async () => ({ candles: [], notices: londonOpenAndSweep() }) },
     inbox,
     ledger,
   });
@@ -118,7 +114,7 @@ test("Telegram упал на фото: открытие уже ушло, сня�
 });
 
 function makeDispatch(opts: {
-  market?: MarketDataPort;
+  events?: SessionEventsPort;
   charts?: ChartRendererPort;
   telegram?: TelegramGatewayPort;
   inbox?: Inbox;
@@ -129,7 +125,7 @@ function makeDispatch(opts: {
   return new DispatchScheduledSignalsUseCase(
     new StaticSubscriptions([Subscription.open(user.id, instrument)]),
     new StaticUsers([user]),
-    opts.market ?? { loadSnapshot: async () => ({ candles: asiaSweptByLondon() }) },
+    opts.events ?? { load: async () => londonSweptSnapshot() },
     opts.charts ?? {
       render: async (request) => {
         inbox.renders += 1;
@@ -140,39 +136,25 @@ function makeDispatch(opts: {
     },
     opts.telegram ?? inbox,
     opts.ledger ?? new MemoryLedger(),
-    clock,
   );
 }
 
-function asiaSweptByLondon(): Candle[] {
-  return hours("2026-09-03", {
-    "02:00": { high: 77902, low: 77000 },
-    "07:00": { open: 77600, high: 78175, low: 77500, close: 77700 },
-  });
+function londonSweptSnapshot(): SessionEventsSnapshot {
+  return {
+    candles: [{ openTime: now, open: 77600, high: 78175, low: 77500, close: 77700, volume: 1 }],
+    notices: londonOpenAndSweep(),
+  };
 }
 
-function hours(day: string, overlay: Record<string, Partial<Candle>> = {}): Candle[] {
-  const candles: Candle[] = [];
-  for (let hour = 0; hour < 20; hour += 1) {
-    const openTime = DateTime.fromISO(`${day}T00:00:00Z`, { zone: "utc" })
-      .plus({ hours: hour })
-      .toMillis();
-    const key = DateTime.fromMillis(openTime, { zone: "utc" }).toFormat("HH:mm");
-    const marked = overlay[key] ?? {};
-    candles.push({
-      openTime,
-      open: marked.open ?? 77000,
-      high: marked.high ?? 77500,
-      low: marked.low ?? 76800,
-      close: marked.close ?? 77200,
-      volume: 1,
-    });
-  }
-  return candles;
-}
-
-function utc(iso: string): number {
-  return DateTime.fromISO(iso, { zone: "utc" }).toMillis();
+function londonOpenAndSweep(): SessionEventsSnapshot["notices"] {
+  return [
+    { id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" },
+    {
+      id: "session-liquidity:BTCUSDT:1:high",
+      text: "Снятие сессионной ликвидности\nBSL · Tokyo → London\nснят хай 77902 на 2026-09-03T07:00 UTC",
+      kind: "liquidity",
+    },
+  ];
 }
 
 class Inbox implements TelegramGatewayPort {

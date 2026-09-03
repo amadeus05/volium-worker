@@ -1,10 +1,7 @@
-import { BybitMarketData } from "../infrastructure/market-data/bybit-market-data.ts";
 import { Instrument } from "../domain/instrument/instrument.ts";
 import { Ticker } from "../domain/instrument/ticker.ts";
 import { Timeframe } from "../domain/instrument/timeframe.ts";
-import { SessionNotices } from "../domain/session/session-notices.ts";
-import { TradeProfile } from "../domain/session/trade-profile.ts";
-import { LuxonSessionClock } from "../infrastructure/time/luxon-session.clock.ts";
+import { RendererEventsClient } from "../infrastructure/charting/renderer-events.client.ts";
 
 const CRON_SECONDS = 5 * 60;
 const SYMBOL = "BTCUSDT";
@@ -16,15 +13,11 @@ if (!Number.isFinite(intervalSec) || intervalSec <= 0) {
   throw new Error("usage: npx tsx src/scripts/local-cron.ts [intervalSec]");
 }
 
-const clock = new LuxonSessionClock();
-const notices = new SessionNotices(clock);
-const marketData = new BybitMarketData();
+const events = new RendererEventsClient({
+  RENDERER_BASE_URL: process.env.RENDERER_BASE_URL ?? "http://localhost:8000",
+  RENDERER_SECRET: process.env.RENDERER_SECRET ?? "dev-secret",
+});
 const instrument = Instrument.of(Ticker.from(SYMBOL), Timeframe.from("1h"));
-const profile = TradeProfile.for(instrument.ticker);
-if (profile == null) {
-  throw new Error(`local-cron: нет торгового профиля для ${SYMBOL}`);
-}
-
 const claimed = new Set<string>();
 
 console.log(`local-cron ${SYMBOL} каждые ${intervalSec}с · Ctrl+C стоп · Telegram не шлём`);
@@ -35,9 +28,8 @@ for (;;) {
   const started = Date.now();
   console.log(`\n—— раунд ${round} ${new Date().toISOString()} ——`);
   try {
-    const hourly = (await marketData.loadSnapshot(instrument)).candles;
-    const pending = notices.list(SYMBOL, profile, hourly, started);
-    const fresh = pending.filter((notice) => !claimed.has(notice.id));
+    const snapshot = await events.load(instrument, started);
+    const fresh = snapshot.notices.filter((notice) => !claimed.has(notice.id));
     if (fresh.length === 0) {
       console.log("новых уведомлений нет");
     }
