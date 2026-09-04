@@ -1,8 +1,8 @@
-import type { OutgoingPhoto, TelegramGatewayPort } from "../../application/ports/telegram-gateway.port.ts";
+import type { OutgoingDocument, TelegramGatewayPort } from "../../application/ports/telegram-gateway.port.ts";
 import type { TelegramChatId } from "../../domain/user/telegram-chat-id.ts";
 import type { WorkerEnv } from "../../env.d.ts";
 
-const PHOTO_CAPTION_LIMIT = 1024;
+const DOCUMENT_CAPTION_LIMIT = 1024;
 const TEXT_LIMIT = 4096;
 
 type TelegramApiResponse = {
@@ -13,11 +13,11 @@ type TelegramApiResponse = {
 export class TelegramHttpGateway implements TelegramGatewayPort {
   constructor(private readonly env: WorkerEnv) {}
 
-  sendPhoto(message: OutgoingPhoto): Promise<void> {
-    return this.call("sendPhoto", {
+  sendDocument(message: OutgoingDocument): Promise<void> {
+    return this.call("sendDocument", {
       chat_id: message.chatId.toString(),
-      photo: message.imageUrl,
-      caption: clip(message.caption, PHOTO_CAPTION_LIMIT),
+      document: message.fileUrl,
+      caption: clip(message.caption, DOCUMENT_CAPTION_LIMIT),
     });
   }
 

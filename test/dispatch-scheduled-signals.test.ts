@@ -31,7 +31,7 @@ test("ошибка рендерера — тик падает, Telegram молч
 
   await assert.rejects(() => dispatch.execute(instrument, now), /Renderer events 502/);
   assert.deepEqual(inbox.texts, []);
-  assert.deepEqual(inbox.photos, []);
+  assert.deepEqual(inbox.documents, []);
   assert.equal(ledger.size, 0);
 });
 
@@ -43,9 +43,9 @@ test("открытие London и BSL Азии уходят вместе, пов�
   await dispatch.execute(instrument, now);
 
   assert.deepEqual(inbox.texts, ["London открылась"]);
-  assert.equal(inbox.photos.length, 1);
-  assert.equal(inbox.photos[0]?.imageUrl, "https://img/1h.png");
-  assert.match(inbox.photos[0]?.caption ?? "", /BSL · Tokyo → London/);
+  assert.equal(inbox.documents.length, 1);
+  assert.equal(inbox.documents[0]?.fileUrl, "https://img/1h.png");
+  assert.match(inbox.documents[0]?.caption ?? "", /BSL · Tokyo → London/);
 });
 
 test("картинки нет — снятие всё равно уходит текстом", async () => {
@@ -56,7 +56,7 @@ test("картинки нет — снятие всё равно уходит т
   });
 
   await dispatch.execute(instrument, now);
-  assert.equal(inbox.photos.length, 0);
+  assert.equal(inbox.documents.length, 0);
   assert.equal(inbox.texts.includes("London открылась"), true);
   assert.equal(
     inbox.texts.some((item) => item.startsWith("Снятие сессионной ликвидности")),
@@ -64,17 +64,17 @@ test("картинки нет — снятие всё равно уходит т
   );
 });
 
-test("Telegram упал на фото: открытие уже ушло, снятие уйдёт следующим тиком", async () => {
+test("Telegram упал на файле: открытие уже ушло, снятие уйдёт следующим тиком", async () => {
   const inbox = new Inbox();
-  let photoFails = 1;
+  let fileFails = 1;
   const dispatch = makeDispatch({
     telegram: {
-      sendPhoto: async (message) => {
-        if (photoFails > 0) {
-          photoFails -= 1;
-          throw new Error("Telegram sendPhoto: timeout");
+      sendDocument: async (message) => {
+        if (fileFails > 0) {
+          fileFails -= 1;
+          throw new Error("Telegram sendDocument: timeout");
         }
-        inbox.photos.push({ caption: message.caption, imageUrl: message.imageUrl });
+        inbox.documents.push({ caption: message.caption, fileUrl: message.fileUrl });
       },
       sendText: async (_chat, text) => {
         inbox.texts.push(text);
@@ -83,13 +83,13 @@ test("Telegram упал на фото: открытие уже ушло, сня�
     inbox,
   });
 
-  await assert.rejects(() => dispatch.execute(instrument, now), /sendPhoto/);
+  await assert.rejects(() => dispatch.execute(instrument, now), /sendDocument/);
   assert.deepEqual(inbox.texts, ["London открылась"]);
-  assert.equal(inbox.photos.length, 0);
+  assert.equal(inbox.documents.length, 0);
 
   await dispatch.execute(instrument, now);
-  assert.equal(inbox.photos.length, 1);
-  assert.match(inbox.photos[0]?.caption ?? "", /BSL · Tokyo → London/);
+  assert.equal(inbox.documents.length, 1);
+  assert.match(inbox.documents[0]?.caption ?? "", /BSL · Tokyo → London/);
   assert.deepEqual(inbox.texts, ["London открылась"]);
 });
 
@@ -130,10 +130,10 @@ function londonOpenAndSweep(): SessionEventsSnapshot["notices"] {
 
 class Inbox implements TelegramGatewayPort {
   texts: string[] = [];
-  photos: Array<{ caption: string; imageUrl: string }> = [];
+  documents: Array<{ caption: string; fileUrl: string }> = [];
 
-  async sendPhoto(message: { caption: string; imageUrl: string }): Promise<void> {
-    this.photos.push({ caption: message.caption, imageUrl: message.imageUrl });
+  async sendDocument(message: { caption: string; fileUrl: string }): Promise<void> {
+    this.documents.push({ caption: message.caption, fileUrl: message.fileUrl });
   }
 
   async sendText(_chat: TelegramChatId, text: string): Promise<void> {

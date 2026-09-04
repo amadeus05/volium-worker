@@ -1,12 +1,12 @@
 import type { TelegramChatId } from "../../domain/user/telegram-chat-id.ts";
 
-export type OutgoingPhoto = {
+export type OutgoingDocument = {
   chatId: TelegramChatId;
-  imageUrl: string;
+  fileUrl: string;
   caption: string;
 };
 
 export interface TelegramGatewayPort {
-  sendPhoto(message: OutgoingPhoto): Promise<void>;
+  sendDocument(message: OutgoingDocument): Promise<void>;
   sendText(chatId: TelegramChatId, text: string): Promise<void>;
 }

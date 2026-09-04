@@ -28,24 +28,24 @@ export class DispatchScheduledSignalsUseCase {
         continue;
       }
 
-      const imageUrl = notice.kind === "liquidity" ? snapshot.imageUrl : null;
+      const fileUrl = notice.kind === "liquidity" ? snapshot.imageUrl : null;
 
       for (const subscription of subscribers) {
         const user = await this.users.findById(subscription.userId);
         if (!user?.isActive) {
           continue;
         }
-        await this.deliver(user.telegramChatId, notice.text, imageUrl);
+        await this.deliver(user.telegramChatId, notice.text, fileUrl);
       }
 
       await this.ledger.claim(notice.id);
     }
   }
 
-  private deliver(chatId: TelegramChatId, text: string, imageUrl: string | null): Promise<void> {
-    if (imageUrl == null) {
+  private deliver(chatId: TelegramChatId, text: string, fileUrl: string | null): Promise<void> {
+    if (fileUrl == null) {
       return this.telegram.sendText(chatId, text);
     }
-    return this.telegram.sendPhoto({ chatId, imageUrl, caption: text });
+    return this.telegram.sendDocument({ chatId, fileUrl, caption: text });
   }
 }
