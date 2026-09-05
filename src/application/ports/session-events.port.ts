@@ -1,8 +1,8 @@
-import type { SessionNoticeDto } from "@volium/contracts";
+import type { SessionEventDto } from "@volium/contracts";
 import type { Instrument } from "../../domain/instrument/instrument.ts";
 
 export type SessionEventsSnapshot = {
-  notices: SessionNoticeDto[];
+  events: SessionEventDto[];
   imageUrl: string | null;
 };
 

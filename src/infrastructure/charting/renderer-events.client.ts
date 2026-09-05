@@ -1,9 +1,9 @@
-import { DEFAULT_RENDER_CANDLES, type SessionNoticeDto, type SessionNoticeKind } from "@volium/contracts";
+import { DEFAULT_RENDER_CANDLES, type SessionEventDto, type SessionEventKind } from "@volium/contracts";
 import type { SessionEventsPort, SessionEventsSnapshot } from "../../application/ports/session-events.port.ts";
 import type { Instrument } from "../../domain/instrument/instrument.ts";
 import { rendererExchange, type RendererClientEnv } from "./renderer-env.ts";
 
-const KINDS = new Set<SessionNoticeKind>(["open", "close", "liquidity"]);
+const KINDS = new Set<SessionEventKind>(["open", "close", "liquidity"]);
 
 export class RendererEventsClient implements SessionEventsPort {
   constructor(private readonly env: RendererClientEnv) {}
@@ -23,28 +23,28 @@ export class RendererEventsClient implements SessionEventsPort {
       throw new Error(`Renderer events ${response.status}: ${await response.text()}`);
     }
 
-    const payload = (await response.json()) as { notices?: unknown; imageUrl?: unknown };
-    return { notices: asNotices(payload.notices), imageUrl: asImageUrl(payload.imageUrl) };
+    const payload = (await response.json()) as { events?: unknown; imageUrl?: unknown };
+    return { events: asEvents(payload.events), imageUrl: asImageUrl(payload.imageUrl) };
   }
 }
 
-function asNotices(raw: unknown): SessionNoticeDto[] {
+function asEvents(raw: unknown): SessionEventDto[] {
   if (!Array.isArray(raw)) {
-    throw new Error("Renderer events: нет notices");
+    throw new Error("Renderer events: нет events");
   }
-  return raw.map(asNotice);
+  return raw.map(asEvent);
 }
 
-function asNotice(row: unknown): SessionNoticeDto {
+function asEvent(row: unknown): SessionEventDto {
   if (row == null || typeof row !== "object") {
-    throw new Error("Renderer events: битое notice");
+    throw new Error("Renderer events: битое event");
   }
-  const notice = row as Record<string, unknown>;
-  const id = notice.id;
-  const text = notice.text;
-  const kind = notice.kind;
+  const event = row as Record<string, unknown>;
+  const id = event.id;
+  const text = event.text;
+  const kind = event.kind;
   if (typeof id !== "string" || typeof text !== "string" || !isKind(kind)) {
-    throw new Error("Renderer events: битое notice");
+    throw new Error("Renderer events: битое event");
   }
   return { id, text, kind };
 }
@@ -59,6 +59,6 @@ function asImageUrl(value: unknown): string | null {
   return value;
 }
 
-function isKind(value: unknown): value is SessionNoticeKind {
-  return typeof value === "string" && KINDS.has(value as SessionNoticeKind);
+function isKind(value: unknown): value is SessionEventKind {
+  return typeof value === "string" && KINDS.has(value as SessionEventKind);
 }

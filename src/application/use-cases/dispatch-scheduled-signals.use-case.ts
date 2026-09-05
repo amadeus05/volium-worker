@@ -23,22 +23,22 @@ export class DispatchScheduledSignalsUseCase {
 
     const snapshot = await this.events.load(instrument, nowUtcMs);
 
-    for (const notice of snapshot.notices) {
-      if (await this.ledger.exists(notice.id)) {
+    for (const event of snapshot.events) {
+      if (await this.ledger.exists(event.id)) {
         continue;
       }
 
-      const fileUrl = notice.kind === "liquidity" ? snapshot.imageUrl : null;
+      const fileUrl = event.kind === "liquidity" ? snapshot.imageUrl : null;
 
       for (const subscription of subscribers) {
         const user = await this.users.findById(subscription.userId);
         if (!user?.isActive) {
           continue;
         }
-        await this.deliver(user.telegramChatId, notice.text, fileUrl);
+        await this.deliver(user.telegramChatId, event.text, fileUrl);
       }
 
-      await this.ledger.claim(notice.id);
+      await this.ledger.claim(event.id);
     }
   }
 

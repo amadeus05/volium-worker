@@ -51,7 +51,7 @@ test("открытие London и BSL Азии уходят вместе, пов�
 test("картинки нет — снятие всё равно уходит текстом", async () => {
   const inbox = new Inbox();
   const dispatch = makeDispatch({
-    events: { load: async () => ({ notices: londonOpenAndSweep(), imageUrl: null }) },
+    events: { load: async () => ({ events: londonOpenAndSweep(), imageUrl: null }) },
     inbox,
   });
 
@@ -112,12 +112,12 @@ function makeDispatch(opts: {
 
 function londonSweptSnapshot(): SessionEventsSnapshot {
   return {
-    notices: londonOpenAndSweep(),
+    events: londonOpenAndSweep(),
     imageUrl: "https://img/1h.png",
   };
 }
 
-function londonOpenAndSweep(): SessionEventsSnapshot["notices"] {
+function londonOpenAndSweep(): SessionEventsSnapshot["events"] {
   return [
     { id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" },
     {

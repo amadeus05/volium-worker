@@ -43,12 +43,12 @@ test("klines 403 — ошибка, не пустой снимок", async () => 
   await assert.rejects(() => new RendererKlinesClient(env).loadSnapshot(instrument), /Renderer klines 403/);
 });
 
-test("events: now уходит в query, notices и imageUrl", async () => {
+test("events: now уходит в query, events и imageUrl", async () => {
   const seen: string[] = [];
   globalThis.fetch = (async (input: string | URL | Request) => {
     seen.push(String(input));
     return Response.json({
-      notices: [{ id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" }],
+      events: [{ id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" }],
       imageUrl: null,
     });
   }) as typeof fetch;
@@ -56,14 +56,14 @@ test("events: now уходит в query, notices и imageUrl", async () => {
   const snapshot = await new RendererEventsClient(env).load(instrument, 1788422700000);
   assert.match(seen[0] ?? "", /\/events\?/);
   assert.match(seen[0] ?? "", /now=1788422700000/);
-  assert.equal(snapshot.notices[0]?.text, "London открылась");
+  assert.equal(snapshot.events[0]?.text, "London открылась");
   assert.equal(snapshot.imageUrl, null);
 });
 
 test("events: снятие несёт imageUrl, свечей в клиенте нет", async () => {
   globalThis.fetch = (async () =>
     Response.json({
-      notices: [
+      events: [
         {
           id: "session-liquidity:BTCUSDT:1:high",
           text: "Снятие сессионной ликвидности",
@@ -78,7 +78,7 @@ test("events: снятие несёт imageUrl, свечей в клиенте �
   assert.equal("candles" in snapshot, false);
 });
 
-test("events: нет notices — ошибка", async () => {
+test("events: нет events — ошибка", async () => {
   globalThis.fetch = (async () => Response.json({ imageUrl: null })) as typeof fetch;
-  await assert.rejects(() => new RendererEventsClient(env).load(instrument, 1), /нет notices/);
+  await assert.rejects(() => new RendererEventsClient(env).load(instrument, 1), /нет events/);
 });

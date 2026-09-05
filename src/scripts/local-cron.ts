@@ -29,14 +29,14 @@ for (;;) {
   console.log(`\n—— раунд ${round} ${new Date().toISOString()} ——`);
   try {
     const snapshot = await events.load(instrument, started);
-    const fresh = snapshot.notices.filter((notice) => !claimed.has(notice.id));
+    const fresh = snapshot.events.filter((event) => !claimed.has(event.id));
     if (fresh.length === 0) {
       console.log("новых уведомлений нет");
     }
-    for (const notice of fresh) {
-      claimed.add(notice.id);
-      console.log(notice.text);
-      if (notice.kind === "liquidity" && snapshot.imageUrl != null) {
+    for (const event of fresh) {
+      claimed.add(event.id);
+      console.log(event.text);
+      if (event.kind === "liquidity" && snapshot.imageUrl != null) {
         console.log(snapshot.imageUrl);
       }
       console.log("---");
