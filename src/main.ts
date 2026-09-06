@@ -14,6 +14,10 @@ export default {
       return app.internalRouter.handle(request);
     }
 
+    if (url.pathname.startsWith("/media/")) {
+      return app.mediaRouter.handle(request);
+    }
+
     return new Response("not found", { status: 404 });
   },
 

@@ -1,3 +1,4 @@
+import type { MediaStore } from "../ports/media-store.port.ts";
 import type { NoticeLedger } from "../ports/notice-ledger.port.ts";
 import type { SessionEventsPort } from "../ports/session-events.port.ts";
 import type { TelegramGatewayPort } from "../ports/telegram-gateway.port.ts";
@@ -13,6 +14,7 @@ export class DispatchScheduledSignalsUseCase {
     private readonly events: SessionEventsPort,
     private readonly telegram: TelegramGatewayPort,
     private readonly ledger: NoticeLedger,
+    private readonly media: MediaStore,
   ) {}
 
   async execute(instrument: Instrument, nowUtcMs = Date.now()): Promise<void> {
@@ -30,7 +32,11 @@ export class DispatchScheduledSignalsUseCase {
 
       const text =
         event.kind === "liquidity"
-          ? formatLiquidityMessage(event.text, instrument.ticker.toString(), snapshot.imageUrl)
+          ? formatLiquidityMessage(
+              event.text,
+              instrument.ticker.toString(),
+              await this.archiveScreenshot(event.id, snapshot.imageUrl, instrument),
+            )
           : event.text;
 
       for (const subscription of subscribers) {
@@ -43,5 +49,28 @@ export class DispatchScheduledSignalsUseCase {
 
       await this.ledger.claim(event.id);
     }
+  }
+
+  private async archiveScreenshot(
+    eventId: string,
+    sourceUrl: string | null,
+    instrument: Instrument,
+  ): Promise<string | null> {
+    if (sourceUrl == null || sourceUrl === "") {
+      return null;
+    }
+
+    const file = await this.media.importFromUrl({
+      ownerType: "signal",
+      ownerId: eventId,
+      collection: "pack",
+      position: 1,
+      url: sourceUrl,
+      meta: {
+        ticker: instrument.ticker.toString(),
+        timeframe: instrument.timeframe.toString(),
+      },
+    });
+    return file.publicUrl;
   }
 }
