@@ -9,4 +9,5 @@ export type ChartPack = {
   hourly: ChartShot;
   fiveMin: ChartShot;
   asOfUtc?: string;
+  lastPrice?: number;
 };

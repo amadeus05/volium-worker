@@ -8,20 +8,21 @@ const TEXT_LIMIT = 4096;
 type TelegramApiResponse = {
   ok: boolean;
   description?: string;
+  result?: { message_id?: number };
 };
 
 export class TelegramHttpGateway implements TelegramGatewayPort {
   constructor(private readonly env: WorkerEnv) {}
 
-  sendDocument(message: OutgoingDocument): Promise<void> {
-    return this.call("sendDocument", {
+  async sendDocument(message: OutgoingDocument): Promise<void> {
+    await this.call("sendDocument", {
       chat_id: message.chatId.toString(),
       document: message.fileUrl,
       caption: clip(message.caption, DOCUMENT_CAPTION_LIMIT),
     });
   }
 
-  sendText(chatId: TelegramChatId, text: string): Promise<void> {
+  async sendText(chatId: TelegramChatId, text: string): Promise<number> {
     return this.call("sendMessage", {
       chat_id: chatId.toString(),
       text: clip(text, TEXT_LIMIT),
@@ -30,7 +31,14 @@ export class TelegramHttpGateway implements TelegramGatewayPort {
     });
   }
 
-  private async call(method: string, payload: Record<string, unknown>): Promise<void> {
+  async deleteMessage(chatId: TelegramChatId, messageId: number): Promise<void> {
+    await this.call("deleteMessage", {
+      chat_id: chatId.toString(),
+      message_id: messageId,
+    });
+  }
+
+  private async call(method: string, payload: Record<string, unknown>): Promise<number> {
     const response = await fetch(`https://api.telegram.org/bot${this.env.TELEGRAM_BOT_TOKEN}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -41,6 +49,7 @@ export class TelegramHttpGateway implements TelegramGatewayPort {
     if (!response.ok || !body.ok) {
       throw new Error(`Telegram ${method}: ${body.description ?? String(response.status)}`);
     }
+    return body.result?.message_id ?? 0;
   }
 }
 

@@ -53,6 +53,7 @@ export class RequestChartPackUseCase {
       hourly: { requestId: hourlyChart.requestId, imageUrl: hourlyChart.imageUrl },
       fiveMin: { requestId: fiveMinChart.requestId, imageUrl: fiveMinChart.imageUrl },
       asOfUtc: lastClosedUtc(hourly) ?? lastClosedUtc(fiveMin) ?? new Date().toISOString(),
+      lastPrice: lastClose(hourly) ?? lastClose(fiveMin),
     };
   }
 
@@ -67,4 +68,8 @@ export class RequestChartPackUseCase {
 function lastClosedUtc(candles: Candle[]): string | undefined {
   const last = candles.at(-1);
   return last == null ? undefined : new Date(last.openTime).toISOString();
+}
+
+function lastClose(candles: Candle[]): number | undefined {
+  return candles.at(-1)?.close;
 }

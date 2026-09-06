@@ -86,7 +86,9 @@ test("Telegram упал на снятии: открытие уже ушло, к�
           throw new Error("Telegram sendMessage: timeout");
         }
         inbox.texts.push(text);
+        return inbox.texts.length;
       },
+      deleteMessage: async () => {},
     },
     inbox,
   });
@@ -144,9 +146,12 @@ class Inbox implements TelegramGatewayPort {
     this.documents.push({ caption: message.caption, fileUrl: message.fileUrl });
   }
 
-  async sendText(_chat: TelegramChatId, text: string): Promise<void> {
+  async sendText(_chat: TelegramChatId, text: string): Promise<number> {
     this.texts.push(text);
+    return this.texts.length;
   }
+
+  async deleteMessage(): Promise<void> {}
 }
 
 class MemoryLedger implements NoticeLedger {

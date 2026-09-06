@@ -15,6 +15,7 @@ export class RendererKlinesClient implements MarketDataPort {
     url.searchParams.set("limit", String(DEFAULT_RENDER_CANDLES));
 
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(20_000),
       headers: { Authorization: `Bearer ${this.env.RENDERER_SECRET}` },
     });
     if (!response.ok) {

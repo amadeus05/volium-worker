@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "local-cron": "npx tsx src/scripts/local-cron.ts",
-    "test": "node --import tsx --test test/dispatch-scheduled-signals.test.ts test/renderer-clients.test.ts test/media.router.test.ts",
+    "test": "node --import tsx --test test/dispatch-scheduled-signals.test.ts test/renderer-clients.test.ts test/media.router.test.ts test/parse-chart-analysis.test.ts test/analyze-current-charts.test.ts test/enforce-chart-analysis.test.ts",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types"
   },

@@ -9,7 +9,9 @@ import { RendererKlinesClient } from "../infrastructure/charting/renderer-klines
 import { RegisterOrGetUserUseCase } from "../application/use-cases/register-or-get-user.use-case.ts";
 import { SubscribeToInstrumentUseCase } from "../application/use-cases/subscribe-to-instrument.use-case.ts";
 import { RequestChartPackUseCase } from "../application/use-cases/request-chart-pack.use-case.ts";
+import { AnalyzeCurrentChartsUseCase } from "../application/use-cases/analyze-current-charts.use-case.ts";
 import { DispatchScheduledSignalsUseCase } from "../application/use-cases/dispatch-scheduled-signals.use-case.ts";
+import { GeminiAnalyzer } from "../infrastructure/llm/gemini-analyzer.ts";
 import { TelegramWebhookHandler } from "../presentation/http/telegram.webhook.ts";
 import { InternalRouter } from "../presentation/http/internal.router.ts";
 import { ScheduledSignalsHandler } from "../presentation/cron/scheduled-signals.handler.ts";
@@ -33,6 +35,11 @@ export class WorkerCompositionRoot {
     const chartPack = new RequestChartPackUseCase(klines, charts);
 
     const telegram = new TelegramHttpGateway(env);
+    const analyzeCharts = new AnalyzeCurrentChartsUseCase(
+      chartPack,
+      new GeminiAnalyzer(env),
+      telegram,
+    );
     const dispatch = new DispatchScheduledSignalsUseCase(
       subscriptions,
       users,
@@ -46,6 +53,7 @@ export class WorkerCompositionRoot {
       registerOrGetUser,
       this.subscribeToInstrument,
       telegram,
+      analyzeCharts,
     );
     this.internalRouter = new InternalRouter(env, chartPack);
     this.scheduledSignals = new ScheduledSignalsHandler(dispatch);

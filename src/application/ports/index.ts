@@ -6,3 +6,4 @@ export type { SessionEventsPort, SessionEventsSnapshot } from "./session-events.
 export type { TelegramGatewayPort, OutgoingDocument } from "./telegram-gateway.port.ts";
 export type { NoticeLedger } from "./notice-ledger.port.ts";
 export type { MediaFile, ImportMedia, MediaStore } from "./media-store.port.ts";
+export type { ChartAnalysis, ChecklistPoint, LlmAnalyzerPort } from "./llm-analyzer.port.ts";

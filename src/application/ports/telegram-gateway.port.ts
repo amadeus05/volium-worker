@@ -8,5 +8,6 @@ export type OutgoingDocument = {
 
 export interface TelegramGatewayPort {
   sendDocument(message: OutgoingDocument): Promise<void>;
-  sendText(chatId: TelegramChatId, text: string): Promise<void>;
+  sendText(chatId: TelegramChatId, text: string): Promise<number>;
+  deleteMessage(chatId: TelegramChatId, messageId: number): Promise<void>;
 }

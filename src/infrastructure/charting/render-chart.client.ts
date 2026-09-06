@@ -12,6 +12,7 @@ export class RenderChartClient implements ChartRendererPort {
   async render(request: RenderChartRequest): Promise<RenderChartResponse> {
     const response = await fetch(new URL("/render", this.env.RENDERER_BASE_URL), {
       method: "POST",
+      signal: AbortSignal.timeout(20_000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${this.env.RENDERER_SECRET}`,

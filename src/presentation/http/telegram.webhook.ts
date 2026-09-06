@@ -1,4 +1,5 @@
 import type { WorkerEnv } from "../../env.d.ts";
+import type { AnalyzeCurrentChartsUseCase } from "../../application/use-cases/analyze-current-charts.use-case.ts";
 import type { RegisterOrGetUserUseCase } from "../../application/use-cases/register-or-get-user.use-case.ts";
 import type { SubscribeToInstrumentUseCase } from "../../application/use-cases/subscribe-to-instrument.use-case.ts";
 import type { TelegramGatewayPort } from "../../application/ports/telegram-gateway.port.ts";
@@ -16,6 +17,7 @@ export class TelegramWebhookHandler {
     private readonly registerOrGetUser: RegisterOrGetUserUseCase,
     private readonly subscribeToInstrument: SubscribeToInstrumentUseCase,
     private readonly telegram: TelegramGatewayPort,
+    private readonly analyzeCharts: AnalyzeCurrentChartsUseCase,
   ) {}
 
   async handle(request: Request): Promise<Response> {
@@ -26,14 +28,26 @@ export class TelegramWebhookHandler {
 
     const update = (await request.json()) as TelegramUpdate;
     const chatId = update.message?.chat?.id;
-    const text = update.message?.text ?? "";
-    if (chatId == null || !text.startsWith("/start")) {
+    const command = commandName(update.message?.text ?? "");
+    if (chatId == null || (command !== "/start" && command !== "/analyze")) {
       return new Response("ok");
     }
 
+    if (command === "/analyze") {
+      // Не waitUntil: у HTTP-вызова ~30 с после ответа, а пак + Gemini обычно дольше.
+      // Пока Telegram держит вебхук, воркер живёт и успевает заменить статус.
+      await this.runAnalyze(chatId);
+      return new Response("ok");
+    }
+
+    await this.start(chatId);
+    return new Response("ok");
+  }
+
+  private async start(chatId: number): Promise<void> {
     const registered = await this.registerOrGetUser.execute(chatId);
     if (!registered.isOk) {
-      return new Response("ok");
+      return;
     }
 
     await this.subscribeToInstrument.execute({
@@ -43,9 +57,20 @@ export class TelegramWebhookHandler {
     });
     await this.telegram.sendText(
       registered.value.telegramChatId,
-      "Ты в деле. Подписал на BTCUSDT 1h — сигналы придут по крону.",
+      "You're in. Subscribed to BTCUSDT 1h — signals come on the cron. /analyze — current 1D / 1H / 5m + AI.",
     );
-
-    return new Response("ok");
   }
+
+  private async runAnalyze(chatId: number): Promise<void> {
+    const registered = await this.registerOrGetUser.execute(chatId);
+    if (!registered.isOk) {
+      return;
+    }
+    await this.analyzeCharts.execute(registered.value.telegramChatId);
+  }
+}
+
+function commandName(text: string): string {
+  const raw = text.trim().split(/\s+/)[0] ?? "";
+  return raw.split("@")[0] ?? "";
 }
