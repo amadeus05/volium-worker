@@ -5,3 +5,4 @@ export type { ChartPack, ChartShot } from "./chart-pack.ts";
 export type { SessionEventsPort, SessionEventsSnapshot } from "./session-events.port.ts";
 export type { TelegramGatewayPort, OutgoingDocument } from "./telegram-gateway.port.ts";
 export type { NoticeLedger } from "./notice-ledger.port.ts";
+export type { MediaFile, ImportMedia, MediaStore } from "./media-store.port.ts";

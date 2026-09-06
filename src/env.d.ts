@@ -3,4 +3,6 @@ export interface WorkerEnv extends Env {
   TELEGRAM_WEBHOOK_SECRET: string;
   RENDERER_SECRET: string;
   MARKET_EXCHANGE?: string;
+  MEDIA: R2Bucket;
+  MEDIA_PUBLIC_BASE_URL: string;
 }
