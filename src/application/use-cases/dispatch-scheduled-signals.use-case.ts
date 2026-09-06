@@ -4,7 +4,7 @@ import type { TelegramGatewayPort } from "../ports/telegram-gateway.port.ts";
 import type { Instrument } from "../../domain/instrument/instrument.ts";
 import type { SubscriptionRepository } from "../../domain/subscription/subscription.repository.ts";
 import type { UserRepository } from "../../domain/user/user.repository.ts";
-import type { TelegramChatId } from "../../domain/user/telegram-chat-id.ts";
+import { formatLiquidityMessage } from "./format-liquidity-message.ts";
 
 export class DispatchScheduledSignalsUseCase {
   constructor(
@@ -28,24 +28,20 @@ export class DispatchScheduledSignalsUseCase {
         continue;
       }
 
-      const fileUrl = event.kind === "liquidity" ? snapshot.imageUrl : null;
+      const text =
+        event.kind === "liquidity"
+          ? formatLiquidityMessage(event.text, instrument.ticker.toString(), snapshot.imageUrl)
+          : event.text;
 
       for (const subscription of subscribers) {
         const user = await this.users.findById(subscription.userId);
         if (!user?.isActive) {
           continue;
         }
-        await this.deliver(user.telegramChatId, event.text, fileUrl);
+        await this.telegram.sendText(user.telegramChatId, text);
       }
 
       await this.ledger.claim(event.id);
     }
-  }
-
-  private deliver(chatId: TelegramChatId, text: string, fileUrl: string | null): Promise<void> {
-    if (fileUrl == null) {
-      return this.telegram.sendText(chatId, text);
-    }
-    return this.telegram.sendDocument({ chatId, fileUrl, caption: text });
   }
 }

@@ -25,10 +25,12 @@ export class TelegramHttpGateway implements TelegramGatewayPort {
     return this.call("sendMessage", {
       chat_id: chatId.toString(),
       text: clip(text, TEXT_LIMIT),
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
     });
   }
 
-  private async call(method: string, payload: Record<string, string>): Promise<void> {
+  private async call(method: string, payload: Record<string, unknown>): Promise<void> {
     const response = await fetch(`https://api.telegram.org/bot${this.env.TELEGRAM_BOT_TOKEN}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

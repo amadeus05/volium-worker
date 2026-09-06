@@ -42,10 +42,17 @@ test("открытие London и BSL Азии уходят вместе, пов�
   await dispatch.execute(instrument, now);
   await dispatch.execute(instrument, now);
 
-  assert.deepEqual(inbox.texts, ["London открылась"]);
-  assert.equal(inbox.documents.length, 1);
-  assert.equal(inbox.documents[0]?.fileUrl, "https://img/1h.png");
-  assert.match(inbox.documents[0]?.caption ?? "", /BSL · Tokyo → London/);
+  assert.equal(inbox.texts[0], "London открылась");
+  assert.match(inbox.texts[1] ?? "", /<b>Session liquidity sweep<\/b>/);
+  assert.match(inbox.texts[1] ?? "", /🔺 <b>BSL<\/b> · Tokyo → London/);
+  assert.match(inbox.texts[1] ?? "", /Swept high · <code>77,902<\/code> · 07:00 UTC/);
+  assert.match(inbox.texts[1] ?? "", /TradingView/);
+  assert.match(inbox.texts[1] ?? "", /BINANCE:BTCUSDT\.P/);
+  assert.match(inbox.texts[1] ?? "", /Binance/);
+  assert.match(inbox.texts[1] ?? "", /Bybit/);
+  assert.match(inbox.texts[1] ?? "", /Open annotated screenshot/);
+  assert.match(inbox.texts[1] ?? "", /https:\/\/img\/1h\.png/);
+  assert.equal(inbox.documents.length, 0);
 });
 
 test("картинки нет — снятие всё равно уходит текстом", async () => {
@@ -59,38 +66,38 @@ test("картинки нет — снятие всё равно уходит т
   assert.equal(inbox.documents.length, 0);
   assert.equal(inbox.texts.includes("London открылась"), true);
   assert.equal(
-    inbox.texts.some((item) => item.startsWith("Снятие сессионной ликвидности")),
+    inbox.texts.some((item) => item.includes("<b>Session liquidity sweep</b>")),
     true,
   );
 });
 
-test("Telegram упал на файле: открытие уже ушло, снятие уйдёт следующим тиком", async () => {
+test("Telegram упал на снятии: открытие уже ушло, карточка уйдёт следующим тиком", async () => {
   const inbox = new Inbox();
-  let fileFails = 1;
+  let sweepFails = 1;
   const dispatch = makeDispatch({
     telegram: {
-      sendDocument: async (message) => {
-        if (fileFails > 0) {
-          fileFails -= 1;
-          throw new Error("Telegram sendDocument: timeout");
-        }
-        inbox.documents.push({ caption: message.caption, fileUrl: message.fileUrl });
+      sendDocument: async () => {
+        throw new Error("sendDocument не должен вызываться");
       },
       sendText: async (_chat, text) => {
+        if (text.includes("Session liquidity sweep") && sweepFails > 0) {
+          sweepFails -= 1;
+          throw new Error("Telegram sendMessage: timeout");
+        }
         inbox.texts.push(text);
       },
     },
     inbox,
   });
 
-  await assert.rejects(() => dispatch.execute(instrument, now), /sendDocument/);
+  await assert.rejects(() => dispatch.execute(instrument, now), /sendMessage/);
   assert.deepEqual(inbox.texts, ["London открылась"]);
   assert.equal(inbox.documents.length, 0);
 
   await dispatch.execute(instrument, now);
-  assert.equal(inbox.documents.length, 1);
-  assert.match(inbox.documents[0]?.caption ?? "", /BSL · Tokyo → London/);
-  assert.deepEqual(inbox.texts, ["London открылась"]);
+  assert.equal(inbox.documents.length, 0);
+  assert.equal(inbox.texts[0], "London открылась");
+  assert.match(inbox.texts[1] ?? "", /<b>Session liquidity sweep<\/b>/);
 });
 
 function makeDispatch(opts: {
