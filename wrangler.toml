@@ -11,14 +11,8 @@ binding = "DB"
 database_name = "volium"
 database_id = "9a6b26aa-202b-4673-bde0-2ad3e6a9f074"
 
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "volium-media"
-
 [vars]
 RENDERER_BASE_URL = "https://volium-render-api.onrender.com"
-# Публичный URL воркера без слэша на конце, отсюда собирается /media/:id
-MEDIA_PUBLIC_BASE_URL = "https://volium-bot.workers.dev"
 
 [alias]
 "@volium/shared-kernel" = "./packages/shared-kernel/src/index.ts"

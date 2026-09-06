@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ImportMedia, MediaFile, MediaStore } from "../src/application/ports/media-store.port.ts";
 import type { NoticeLedger } from "../src/application/ports/notice-ledger.port.ts";
 import type { SessionEventsPort, SessionEventsSnapshot } from "../src/application/ports/session-events.port.ts";
 import type { TelegramGatewayPort } from "../src/application/ports/telegram-gateway.port.ts";
@@ -38,8 +37,7 @@ test("ошибка рендерера — тик падает, Telegram молч
 
 test("открытие London и BSL Азии уходят вместе, повторный тик молчит", async () => {
   const inbox = new Inbox();
-  const media = new MemoryMedia();
-  const dispatch = makeDispatch({ inbox, media });
+  const dispatch = makeDispatch({ inbox });
 
   await dispatch.execute(instrument, now);
   await dispatch.execute(instrument, now);
@@ -53,28 +51,15 @@ test("открытие London и BSL Азии уходят вместе, пов�
   assert.match(inbox.texts[1] ?? "", /Binance/);
   assert.match(inbox.texts[1] ?? "", /Bybit/);
   assert.match(inbox.texts[1] ?? "", /Open annotated screenshot/);
-  assert.match(inbox.texts[1] ?? "", /https:\/\/media.test\/media\/22222222-2222-2222-2222-222222222222/);
-  assert.equal(inbox.texts[1]?.includes("https://img/1h.png"), false);
+  assert.match(inbox.texts[1] ?? "", /https:\/\/img\/1h\.png/);
   assert.equal(inbox.documents.length, 0);
-  assert.deepEqual(media.imports, [
-    {
-      ownerType: "signal",
-      ownerId: "session-liquidity:BTCUSDT:1:high",
-      collection: "pack",
-      position: 1,
-      url: "https://img/1h.png",
-      meta: { ticker: "BTCUSDT", timeframe: "1h" },
-    },
-  ]);
 });
 
 test("картинки нет — снятие всё равно уходит текстом", async () => {
   const inbox = new Inbox();
-  const media = new MemoryMedia();
   const dispatch = makeDispatch({
     events: { load: async () => ({ events: londonOpenAndSweep(), imageUrl: null }) },
     inbox,
-    media,
   });
 
   await dispatch.execute(instrument, now);
@@ -85,7 +70,6 @@ test("картинки нет — снятие всё равно уходит т
     true,
   );
   assert.equal(inbox.texts.some((item) => item.includes("Open annotated screenshot")), false);
-  assert.deepEqual(media.imports, []);
 });
 
 test("Telegram упал на снятии: открытие уже ушло, карточка уйдёт следующим тиком", async () => {
@@ -122,7 +106,6 @@ function makeDispatch(opts: {
   telegram?: TelegramGatewayPort;
   inbox?: Inbox;
   ledger?: MemoryLedger;
-  media?: MemoryMedia;
 }): DispatchScheduledSignalsUseCase {
   const inbox = opts.inbox ?? new Inbox();
   const user = User.register(TelegramChatId.from("1"));
@@ -132,7 +115,6 @@ function makeDispatch(opts: {
     opts.events ?? { load: async () => londonSweptSnapshot() },
     opts.telegram ?? inbox,
     opts.ledger ?? new MemoryLedger(),
-    opts.media ?? new MemoryMedia(),
   );
 }
 
@@ -152,30 +134,6 @@ function londonOpenAndSweep(): SessionEventsSnapshot["events"] {
       kind: "liquidity",
     },
   ];
-}
-
-class MemoryMedia implements MediaStore {
-  imports: ImportMedia[] = [];
-
-  async importFromUrl(input: ImportMedia): Promise<MediaFile> {
-    this.imports.push(input);
-    return {
-      id: "22222222-2222-2222-2222-222222222222",
-      ownerType: input.ownerType,
-      ownerId: input.ownerId,
-      collection: input.collection,
-      position: input.position,
-      r2Key: "media/22222222-2222-2222-2222-222222222222",
-      contentType: "image/png",
-      publicUrl: "https://media.test/media/22222222-2222-2222-2222-222222222222",
-      createdAt: 1,
-      meta: input.meta ?? {},
-    };
-  }
-
-  async getById(): Promise<{ file: MediaFile; body: Uint8Array } | null> {
-    return null;
-  }
 }
 
 class Inbox implements TelegramGatewayPort {
