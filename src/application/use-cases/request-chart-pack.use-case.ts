@@ -43,7 +43,7 @@ export class RequestChartPackUseCase {
         timeframe: "5m",
         candles: fiveMin,
         title: `${ticker.toString()} 5m`,
-        layers: { sessions: true, sweeps: false },
+        layers: { sessions: true, sweeps: true },
       }),
     ]);
 
