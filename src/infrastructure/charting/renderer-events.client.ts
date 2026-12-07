@@ -23,8 +23,8 @@ export class RendererEventsClient implements SessionEventsPort {
       throw new Error(`Renderer events ${response.status}: ${await response.text()}`);
     }
 
-    const payload = (await response.json()) as { events?: unknown; imageUrl?: unknown };
-    return { events: asEvents(payload.events), imageUrl: asImageUrl(payload.imageUrl) };
+    const payload = (await response.json()) as { events?: unknown; notices?: unknown; imageUrl?: unknown };
+    return { events: asEvents(payload.events ?? payload.notices), imageUrl: asImageUrl(payload.imageUrl) };
   }
 }
 

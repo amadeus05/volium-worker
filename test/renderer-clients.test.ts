@@ -78,6 +78,17 @@ test("events: снятие несёт imageUrl, свечей в клиенте �
   assert.equal("candles" in snapshot, false);
 });
 
+test("events: прод-рендерер ещё отдаёт notices — крон не молчит", async () => {
+  globalThis.fetch = (async () =>
+    Response.json({
+      notices: [{ id: "session-open:BTCUSDT:London:1", text: "London открылась", kind: "open" }],
+      imageUrl: null,
+    })) as typeof fetch;
+
+  const snapshot = await new RendererEventsClient(env).load(instrument, 1);
+  assert.equal(snapshot.events[0]?.text, "London открылась");
+});
+
 test("events: нет events — ошибка", async () => {
   globalThis.fetch = (async () => Response.json({ imageUrl: null })) as typeof fetch;
   await assert.rejects(() => new RendererEventsClient(env).load(instrument, 1), /нет events/);
